@@ -28,6 +28,17 @@
     Choisir mes objectifs
   </button>
   @if (blank()) {
+    @if (sync.state() === 'off') {
+      <button class="nz-button nz-button-ghost" type="button" [disabled]="linking()" (click)="link()">
+        Retrouver mon année depuis Google Drive
+      </button>
+    } @else if (sync.state() === 'synced') {
+      <p class="hint" role="status">
+        Ton Drive n’a pas encore d’année {{ year().year }}. La tienne s’y ajoutera une fois figée.
+      </p>
+    } @else {
+      <cap-sync-panel />
+    }
     <button class="nz-button nz-button-ghost" [capFilePicker]="exportTypes" (picked)="restore($event)">
       J’ai déjà un export de mon année
     </button>

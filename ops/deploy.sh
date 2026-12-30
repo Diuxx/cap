@@ -7,8 +7,8 @@ set -euo pipefail
 #   Mises à jour :        bash ops/deploy.sh
 #   En-têtes ou CSP modifiés : bash ops/deploy.sh --nginx
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="cap"
-DOMAIN="${DOMAIN:-cap.nicolabz.dev}"
+APP_NAME="path"
+DOMAIN="${DOMAIN:-path.nicolabz.dev}"
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"
 SITE_ROOT="/var/www/$APP_NAME"
 NGINX_AVAILABLE="/etc/nginx/sites-available/$APP_NAME"

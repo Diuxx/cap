@@ -1,9 +1,19 @@
 import { Injectable } from '@angular/core';
+import { photoIdsOf } from '../domain/merge';
 import { emptyYear, parseYear, Year } from '../domain/year';
 
 const storeName = 'files';
 const keyOf = (year: number) => `annee-${year}`;
-const photoKeyOf = (id: string) => `photo-${id}`;
+const photoPrefix = 'photo-';
+const photoKeyOf = (id: string) => photoPrefix + id;
+const syncKey = 'sync';
+const baseKeyOf = (year: number) => `sync-annee-${year}`;
+
+/** Lien entre cet appareil et un compte. */
+export interface SyncRecord {
+  readonly userId: number;
+  readonly syncedAt: string | null;
+}
 
 /** Photos à écrire ou à effacer avec un changement de l'année. */
 export interface PhotoChanges {
@@ -42,6 +52,67 @@ export class YearStorage {
             if (used.has(id)) store.put(data, photoKeyOf(id));
           }
           for (const id of photos.remove ?? []) store.delete(photoKeyOf(id));
+        } catch (error) {
+          refusal = error;
+        }
+      };
+      return reading;
+    });
+    if (!result) throw refusal;
+    return result;
+  }
+
+  /** Identifiants des photos présentes, sans lire les images. */
+  async photoIds(): Promise<Set<string>> {
+    const keys = (await this.transact('readonly', (store) => store.getAllKeys())) as string[];
+    const photos = keys.filter((key) => key.startsWith(photoPrefix));
+    return new Set(photos.map((key) => key.slice(photoPrefix.length)));
+  }
+
+  async savePhoto(id: string, data: string) {
+    await this.transact('readwrite', (store) => store.put(data, photoKeyOf(id)));
+  }
+
+  async readSync() {
+    return (await this.transact('readonly', (store) => store.get(syncKey))) as SyncRecord | undefined;
+  }
+
+  async writeSync(record: SyncRecord) {
+    await this.transact('readwrite', (store) => store.put(record, syncKey));
+  }
+
+  /** Dernière version commune à l'appareil et à Drive. */
+  async readBase(year: number) {
+    const base = await this.transact('readonly', (store) => store.get(baseKeyOf(year)));
+    return (base as Year | undefined) ?? null;
+  }
+
+  async writeBase(base: Year) {
+    await this.transact('readwrite', (store) => store.put(base, baseKeyOf(base.year)));
+  }
+
+  /**
+   * Réunit l'année de Drive à la dernière version enregistrée, dans une seule transaction. L'année de
+   * Drive devient la version commune : tout ce qu'elle contient est maintenant pris en compte ici.
+   */
+  async absorb(
+    remote: Year,
+    merge: (base: Year | null, stored: Year, remote: Year) => Year,
+  ): Promise<Year> {
+    const { year } = remote;
+    let result: Year | undefined;
+    let refusal: unknown;
+    await this.transact('readwrite', (store) => {
+      const base = store.get(baseKeyOf(year));
+      const reading = store.get(keyOf(year));
+      reading.onsuccess = () => {
+        try {
+          const stored = reading.result === undefined ? emptyYear(year) : parseYear(reading.result);
+          result = merge(base.result ?? null, stored, remote);
+          store.put(result, keyOf(year));
+          store.put(remote, baseKeyOf(year));
+          const used = new Set(photoIdsOf(result));
+          for (const id of photoIdsOf(stored)) if (!used.has(id)) store.delete(photoKeyOf(id));
         } catch (error) {
           refusal = error;
         }

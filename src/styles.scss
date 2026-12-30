@@ -850,6 +850,20 @@ cap-day-grid {
   }
 }
 
+.year-conflict {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  p {
+    margin: 0;
+  }
+}
+
+.sync-link.attention {
+  color: var(--color-error);
+}
+
 .update-banner {
   display: flex;
   align-items: center;

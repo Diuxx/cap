@@ -1,4 +1,5 @@
-import { Component, inject, input, resource } from '@angular/core';
+import { Component, effect, inject, input, resource, untracked } from '@angular/core';
+import { YearSync } from '../../core/year-sync';
 import { YearStore } from '../../core/year-store';
 
 @Component({
@@ -18,4 +19,15 @@ export class PostPhoto {
     params: () => this.photoId(),
     loader: ({ params }) => this.store.readPhoto(params),
   });
+
+  constructor() {
+    const sync = inject(YearSync);
+    effect(() => {
+      // Une photo prise sur un autre appareil arrive de Drive après son post.
+      sync.receivedPhotos();
+      untracked(() => {
+        if (!this.photo.isLoading() && !this.photo.hasValue()) this.photo.reload();
+      });
+    });
+  }
 }

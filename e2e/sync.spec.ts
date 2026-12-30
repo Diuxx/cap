@@ -1,0 +1,243 @@
+import { Browser, expect, Page, test } from '@playwright/test';
+import { card, makePhoto, openAt, openFrozen, pickFile, post, slogan, writeYear } from './cap';
+import { FakeIdentity } from './identity';
+
+let identity: FakeIdentity;
+test.beforeEach(() => {
+  identity = new FakeIdentity();
+});
+
+async function newDevice(browser: Browser, signedIn = false) {
+  const context = await browser.newContext();
+  const session = await identity.connect(context, signedIn);
+  return { context, session, page: await context.newPage() };
+}
+
+const goTo = (page: Page, name: string) =>
+  page.getByRole('navigation').getByRole('link', { name }).click();
+const syncLink = (page: Page) => page.getByRole('link', { name: /^Sauvegarde/ });
+const synced = (page: Page) => expect(syncLink(page)).toHaveAccessibleName('Sauvegarde : Synchronisé');
+
+/** Appareil avec une année figée, relié au compte. */
+async function firstDevice(browser: Browser) {
+  const device = await newDevice(browser);
+  await openFrozen(device.page);
+  await goTo(device.page, 'Année');
+  await device.page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await synced(device.page);
+  return device;
+}
+
+async function secondDevice(browser: Browser) {
+  const device = await newDevice(browser);
+  await openAt(device.page, '2027-06-18T10:00:00');
+  await device.page.getByRole('button', { name: 'Retrouver mon année depuis Google Drive' }).click();
+  await expect(device.page).toHaveURL('/fil');
+  await synced(device.page);
+  return device;
+}
+
+async function syncNow(page: Page) {
+  await goTo(page, 'Année');
+  await page.getByRole('button', { name: 'Synchroniser' }).click();
+  await synced(page);
+  await goTo(page, 'Fil');
+}
+
+test('ne contacte pas Google sans demande et garde l’année déjà enregistrée', async ({ browser }) => {
+  const { page } = await newDevice(browser, true);
+  const calls: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().startsWith('http://localhost:3000')) calls.push(request.url());
+  });
+  await openFrozen(page);
+  await post(page, { text: 'Avant la synchro' });
+  expect(calls).toEqual([]);
+
+  await goTo(page, 'Année');
+  if (process.env['SCREENSHOTS'])
+    await page.screenshot({ path: `${process.env['SCREENSHOTS']}/sync-off.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await synced(page);
+  expect(identity.writes).toBe(1);
+  expect(identity.year.posts).toHaveLength(1);
+  await goTo(page, 'Fil');
+  await expect(card(page, 'Avant la synchro')).toBeVisible();
+});
+
+test('retrouve l’année et ses photos sur un deuxième appareil', async ({ browser }) => {
+  const first = await firstDevice(browser);
+  await goTo(first.page, 'Poster');
+  await first.page.getByLabel('Ta note').fill('Belle sortie');
+  await pickFile(first.page, 'Ajouter une photo', await makePhoto(first.page, 800, 600));
+  await expect(first.page.locator('form img')).toBeVisible();
+  await first.page.getByRole('button', { name: 'Poster', exact: true }).click();
+  await synced(first.page);
+  await expect.poll(() => identity.photos).toHaveLength(1);
+
+  const second = await secondDevice(browser);
+  await expect(second.page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+  await expect(card(second.page, 'Belle sortie').getByRole('img', { name: 'Photo' })).toBeVisible();
+
+  // Supprimer le post efface aussi sa photo de Drive et de l'autre appareil.
+  await card(second.page, 'Belle sortie').getByRole('button', { name: 'Supprimer' }).click();
+  await expect.poll(() => identity.photos).toEqual([]);
+  await syncNow(first.page);
+  await expect(card(first.page, 'Belle sortie')).toBeHidden();
+});
+
+test('réunit deux appareils modifiés hors ligne', async ({ browser }) => {
+  const first = await firstDevice(browser);
+  await post(first.page, { text: 'Commun' });
+  await synced(first.page);
+  const second = await secondDevice(browser);
+
+  first.session.offline = second.session.offline = true;
+  await post(first.page, { text: 'Du téléphone' });
+  await expect(syncLink(first.page)).toHaveAccessibleName('Sauvegarde : Hors ligne, à envoyer');
+  await card(second.page, 'Commun').getByRole('button', { name: 'Supprimer' }).click();
+  await post(second.page, { text: 'De l’ordinateur' });
+
+  first.session.offline = second.session.offline = false;
+  for (const { page } of [first, second, first]) await syncNow(page);
+  for (const { page } of [first, second]) {
+    await expect(card(page, 'Du téléphone')).toBeVisible();
+    await expect(card(page, 'De l’ordinateur')).toBeVisible();
+    await expect(card(page, 'Commun')).toBeHidden();
+  }
+  // Une fois d'accord, les appareils ne se renvoient plus rien.
+  const { writes } = identity;
+  for (const { page } of [first, second]) await syncNow(page);
+  expect(identity.writes).toBe(writes);
+});
+
+test('relit Drive si un autre appareil a écrit juste avant l’envoi', async ({ browser }) => {
+  const first = await firstDevice(browser);
+  const second = await secondDevice(browser);
+  identity.beforeWrite = async () => {
+    identity.beforeWrite = undefined;
+    await post(second.page, { text: 'De l’ordinateur' });
+    await synced(second.page);
+  };
+  await post(first.page, { text: 'Du téléphone' });
+  await expect(card(first.page, 'De l’ordinateur')).toBeVisible();
+  await expect.poll(() => identity.year.posts.length).toBe(2);
+});
+
+test('garde la note en cours pendant une synchronisation', async ({ browser }) => {
+  const first = await firstDevice(browser);
+  const second = await secondDevice(browser);
+  await goTo(first.page, 'Poster');
+  await first.page.getByLabel('Ta note').fill('Je suis en train d’écrire');
+  await post(second.page, { text: 'De l’ordinateur' });
+  await synced(second.page);
+  const received = first.page.waitForResponse(/files\/annee-2027/);
+  await first.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await received;
+  await synced(first.page);
+  await expect(first.page.getByLabel('Ta note')).toHaveValue('Je suis en train d’écrire');
+  await goTo(first.page, 'Fil');
+  await expect(card(first.page, 'De l’ordinateur')).toBeVisible();
+});
+
+const otherYear = {
+  slogan: 'Une autre année',
+  goals: [{ id: 'autre', title: 'Lire', why: '', lines: [] }],
+};
+
+async function conflictingDevice(browser: Browser) {
+  await firstDevice(browser);
+  const device = await newDevice(browser, true);
+  await openFrozen(device.page, { ...otherYear, posts: [] });
+  await goTo(device.page, 'Année');
+  await device.page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await expect(device.page.getByRole('alert').filter({ hasText: slogan })).toBeVisible();
+  return device;
+}
+
+test('ne mélange pas deux années et laisse prendre celle de Drive', async ({ browser }) => {
+  const { page } = await conflictingDevice(browser);
+  expect(identity.writes).toBe(1);
+  if (process.env['SCREENSHOTS'])
+    await page.screenshot({ path: `${process.env['SCREENSHOTS']}/sync-conflit.png` });
+  await page.getByRole('button', { name: 'Prendre celle de Drive' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remplacer' }).click();
+  expect((await download).suggestedFilename()).toBe('path-2027.json');
+  await synced(page);
+  await goTo(page, 'Fil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+  expect(identity.writes).toBe(1);
+});
+
+test('laisse garder l’année de l’appareil', async ({ browser }) => {
+  const { page } = await conflictingDevice(browser);
+  await page.getByRole('button', { name: 'Garder celle d’ici' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remplacer' }).click();
+  await download;
+  await synced(page);
+  expect(identity.year.slogan).toBe(otherYear.slogan);
+});
+
+test('n’efface pas un brouillon commencé quand Drive a une année figée', async ({ browser }) => {
+  const { page } = await newDevice(browser);
+  await openAt(page, '2027-06-18T10:00:00');
+  await page.getByRole('button', { name: 'Retrouver mon année depuis Google Drive' }).click();
+  await expect(page.getByText('Ton Drive n’a pas encore d’année 2027')).toBeVisible();
+  await writeYear(page);
+  expect(identity.files.size).toBe(0);
+
+  await firstDevice(browser);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByText('Ton brouillon n’a pas été changé.')).toBeVisible();
+  await expect(page.getByLabel('Mon objectif')).toHaveValue('Courir un semi-marathon');
+  await page.getByRole('button', { name: 'Prendre celle de Drive' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remplacer' }).click();
+  await expect(page).toHaveURL('/fil');
+});
+
+test('signale une session ou une autorisation expirée, puis reprend', async ({ browser }) => {
+  const { page, session } = await firstDevice(browser);
+  session.signedIn = false;
+  await post(page, { text: 'Sans session' });
+  await expect(syncLink(page)).toHaveAccessibleName('Sauvegarde : Non synchronisé, à envoyer');
+  await syncLink(page).click();
+  await page.getByRole('button', { name: 'Se reconnecter à Google' }).click();
+  await synced(page);
+  expect(identity.year.posts).toHaveLength(1);
+
+  identity.driveExpired = true;
+  await post(page, { text: 'Sans Drive' });
+  await syncLink(page).click();
+  await expect(page.getByText('Google a retiré l’accès à Drive')).toBeVisible();
+});
+
+test('n’envoie rien vers un autre compte Google', async ({ browser }) => {
+  const { page } = await firstDevice(browser);
+  identity.user = { id: 2, name: 'Autre', email: 'autre@example.org' };
+  await post(page, { text: 'Pour mon compte' });
+  await syncLink(page).click();
+  await expect(page.getByText('un autre compte Google que autre@example.org')).toBeVisible();
+  expect(identity.writes).toBe(1);
+});
+
+test('ne remplace pas une année de Drive illisible', async ({ browser }) => {
+  const { page } = await firstDevice(browser);
+  const newer = { version: 9, data: { ...identity.year, format: 2 } };
+  identity.files.set('annee-2027.json', newer);
+  await post(page, { text: 'Toujours là' });
+  await syncLink(page).click();
+  await expect(page.getByText('vient d’une version plus récente de Path')).toBeVisible();
+  expect(identity.files.get('annee-2027.json')).toBe(newer);
+  await goTo(page, 'Fil');
+  await expect(card(page, 'Toujours là')).toBeVisible();
+});
+
+test('se déconnecte et garde l’année', async ({ browser }) => {
+  const { page } = await firstDevice(browser);
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByText('Tu n’es plus connecté à Google.')).toBeVisible();
+  await goTo(page, 'Fil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+});

@@ -5,6 +5,10 @@ export const exportTypes = '.json,application/json';
 const type = 'cap-export';
 const photoPattern = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
 
+export function isPhoto(data: unknown): data is string {
+  return typeof data === 'string' && photoPattern.test(data);
+}
+
 export interface YearExport {
   readonly year: Year;
   /** Photos des posts, en adresses « data: », par identifiant. */
@@ -30,8 +34,7 @@ export function parseExport(text: string): YearExport {
   if (!parsed.frozenOn) throw new YearError('invalid');
   const used = new Set(parsed.posts.map((post) => post.photoId));
   for (const [id, data] of Object.entries(photos)) {
-    if (!used.has(id) || typeof data !== 'string' || !photoPattern.test(data))
-      throw new YearError('invalid');
+    if (!used.has(id) || !isPhoto(data)) throw new YearError('invalid');
   }
   return { year: parsed, photos: photos as Record<string, string> };
 }

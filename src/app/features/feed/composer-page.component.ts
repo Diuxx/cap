@@ -7,6 +7,7 @@ import {
   OnDestroy,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Notifications } from '../../core/notifications';
@@ -55,15 +56,10 @@ export class ComposerPage implements OnDestroy {
     params: () => this.edited()?.photoId ?? undefined,
     loader: ({ params }) => this.store.readPhoto(params),
   });
-  protected readonly content = linkedSignal<PostContent>(() => {
-    const post = this.edited();
-    if (!post) {
-      const draft = this.draft.content ?? this.blank();
-      // L'objectif du post commencé a pu être accompli ou mis au repos entre-temps.
-      const known = this.goals().some(({ id }) => id === draft.goalId);
-      return known ? draft : { ...draft, goalId: this.goals()[0]?.id ?? '' };
-    }
-    return { goalId: post.goalId, kind: post.kind, date: post.date, text: post.text, photo: null };
+  protected readonly content = linkedSignal<unknown, PostContent>({
+    source: this.id,
+    // Une synchronisation pendant la saisie ne doit pas la remettre à zéro.
+    computation: () => untracked(() => this.initialContent()),
   });
   /** Pour un post modifié : la photo enregistrée a été retirée ou remplacée. */
   private readonly photoChanged = signal(false);
@@ -151,6 +147,17 @@ export class ComposerPage implements OnDestroy {
       put: photo && photoId ? { [photoId]: photo } : {},
       remove: post.photoId ? [post.photoId] : [],
     });
+  }
+
+  private initialContent(): PostContent {
+    const post = this.edited();
+    if (!post) {
+      const draft = this.draft.content ?? this.blank();
+      // L'objectif du post commencé a pu être accompli ou mis au repos entre-temps.
+      const known = this.goals().some(({ id }) => id === draft.goalId);
+      return known ? draft : { ...draft, goalId: this.goals()[0]?.id ?? '' };
+    }
+    return { goalId: post.goalId, kind: post.kind, date: post.date, text: post.text, photo: null };
   }
 
   private blank(): PostContent {

@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { YearError } from '../domain/year';
+import { photoIdsOf } from '../domain/merge';
+import { Year, YearError } from '../domain/year';
 import { parseExport, serializeExport } from '../domain/year-export';
 import { Notifications } from './notifications';
 import { YearStore } from './year-store';
@@ -11,16 +12,20 @@ export class YearBackup {
   private readonly notifications = inject(Notifications);
 
   async download() {
-    const year = this.store.year();
-    const photos: Record<string, string> = {};
     try {
-      for (const { photoId } of year.posts) {
-        const data = photoId && (await this.store.readPhoto(photoId));
-        if (photoId && data) photos[photoId] = data;
-      }
+      await this.save(this.store.year(), (id) => this.store.readPhoto(id));
     } catch (error) {
       console.error('Export impossible :', error);
-      return this.notifications.show('L’export n’a pas pu lire ton année.', { variant: 'error' });
+      this.notifications.show('L’export n’a pas pu lire ton année.', { variant: 'error' });
+    }
+  }
+
+  /** Télécharge une année. Échoue si une photo ne peut pas être lue. */
+  async save(year: Year, readPhoto: (id: string) => Promise<string | undefined>) {
+    const photos: Record<string, string> = {};
+    for (const id of photoIdsOf(year)) {
+      const data = await readPhoto(id);
+      if (data) photos[id] = data;
     }
     const content = serializeExport({ year, photos });
     const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));

@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { toLocalDate } from '../domain/local-date';
+import { isSameYear } from '../domain/merge';
 import { emptyYear, freeze, planningYear, planOf, restore, Year, YearError } from '../domain/year';
 import { Notifications } from './notifications';
 import { PhotoChanges, YearStorage } from './year-storage';
@@ -14,7 +15,10 @@ export class YearStore {
   private readonly state = signal(emptyYear(planningYear(new Date())));
   readonly year = this.state.asReadonly();
   /** Slogan et objectifs en vigueur, corrections comprises. */
-  readonly plan = computed(() => planOf(this.state()));
+  readonly plan = computed(() => planOf(this.state()), {
+    // Une synchronisation sans effet sur le plan ne doit pas remettre à zéro une correction en cours.
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
   readonly unreadable = signal(false);
   private loading: Promise<void> | undefined;
   private writes = Promise.resolve();
@@ -53,6 +57,15 @@ export class YearStore {
     return this.storage.readPhoto(id);
   }
 
+  /** Relit l'année après une synchronisation, sans gêner une saisie en cours. */
+  async refresh() {
+    await this.writes;
+    await this.open();
+    if (this.state().frozenOn && this.router.url.startsWith('/preparer')) {
+      await this.router.navigateByUrl('/fil');
+    }
+  }
+
   /** Remet une année exportée, puis ouvre celle du moment. Laisse passer l'erreur, propre à l'import. */
   async restore(exported: Year, photos: Readonly<Record<string, string>>) {
     const today = new Date();
@@ -76,11 +89,15 @@ export class YearStore {
 
   private async open() {
     const today = new Date();
+    const before = this.state();
     try {
-      const current = await this.storage.read(today.getFullYear());
-      if (current?.frozenOn) return this.state.set(current);
-      const year = planningYear(today);
-      this.state.set((await this.storage.read(year)) ?? emptyYear(year));
+      let next = await this.storage.read(today.getFullYear());
+      if (!next?.frozenOn) {
+        const year = planningYear(today);
+        next = (await this.storage.read(year)) ?? emptyYear(year);
+      }
+      // Un changement fait pendant la lecture est plus récent qu'elle.
+      if (this.state() === before && !isSameYear(before, next)) this.state.set(next);
     } catch (error) {
       console.error('Année illisible :', error);
       this.unreadable.set(true);
@@ -91,7 +108,9 @@ export class YearStore {
     const code = error instanceof YearError ? error.code : null;
     if (code === 'missing') {
       await this.open();
-      return this.notifications.show('Ce post a été supprimé dans un autre onglet.');
+      return this.notifications.show(
+        'Ce post a été supprimé dans un autre onglet ou sur un autre appareil.',
+      );
     }
     if (code === 'no-corrections') {
       await this.open();
@@ -106,9 +125,11 @@ export class YearStore {
     await this.open();
     if (code === 'frozen') {
       await this.router.navigateByUrl('/fil');
-      this.notifications.show('Cette année a déjà été figée dans un autre onglet.');
+      this.notifications.show(
+        'Cette année a déjà été figée dans un autre onglet ou sur un autre appareil.',
+      );
     } else {
-      this.notifications.show('Ton année a changé dans un autre onglet. Relis-la avant de valider.');
+      this.notifications.show('Ton année a changé ailleurs. Relis-la avant de valider.');
     }
   }
 }

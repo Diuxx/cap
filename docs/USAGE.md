@@ -20,8 +20,8 @@ The browser tests need Chromium: run `npx playwright install chromium` once, or 
 
 ## Data
 
-A year is stored in this browser's IndexedDB, separately for each address and port. There is no copy elsewhere
-yet: clearing the site data permanently deletes it.
+A year is stored in this browser's IndexedDB, separately for each address and port. Without
+synchronization there is no copy elsewhere: clearing the site data permanently deletes it.
 **Exporter**, in the year screen, downloads `path-<year>.json` with the posts and photos, in plain text. When a year is frozen, Path asks the browser to keep its
 data; the browser may refuse.
 
@@ -43,6 +43,22 @@ A goal can be marked as done from the goals screen, with a few last words. This 
 correction. Goals that are done or resting leave the feed filters and the post screen; their posts and meters stay, and
 their card still opens their history. Reopening a goal removes its final milestone.
 
+## Synchronization
+
+Nothing is sent until **Se connecter avec Google** is pressed, in the year screen. A frozen year then goes to the
+hidden application folder of the user's Google Drive, through Nicolabz Identity, after each change. A draft stays on the
+device until it is frozen. On another device, use **Retrouver mon année depuis Google Drive** on the first screen.
+The data is not encrypted by Path: Identity sees it in transit and Google stores it.
+
+Changes made on two devices are merged. A post deleted on one and edited on the other is kept. When both change the same
+field of a post, the device that synchronizes last wins. If the device and Drive hold two different years, nothing is
+sent until the user picks one; the other is first downloaded as an export, except a draft.
+
+One year file is limited to 1 MiB. Photos are separate files. The cloud button in the header shows the state.
+
+In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
+session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.
+
 ## Install and update
 
 Use the browser menu. After
@@ -61,8 +77,9 @@ These scripts come from Vault and have not been run for Path yet.
 The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 24.15 or later in the 24.x line.
 Path itself is static files: nothing runs after the deployment.
 
-The default address, `cap.nicolabz.dev`, is provisional. Before the first deployment, point its DNS record to the
-server, with ports 80 and 443 open. Then, from a clone of the repository on the server:
+Before the first deployment, point the DNS record of `path.nicolabz.dev` to the server, with ports 80 and 443 open.
+In Nicolabz Identity, at `/admin/applications`, declare the application `path` with the origin
+`https://path.nicolabz.dev`, and enable both Drive at login and multiple files. Then, from a clone of the repository on the server:
 
 ```bash
 bash ops/deploy.sh --ssl --email=you@example.org
@@ -77,11 +94,14 @@ bash ops/check.sh
 | `bash ops/check.sh` | Check pages, headers and HTTPS, without changing anything |
 
 Pass `--domain=` to `deploy.sh`, or an address to `check.sh`, for another domain. Releases are in
-`/var/www/cap/releases`; the last five are kept. A failed build or test leaves the site unchanged, and an
+`/var/www/path/releases`; the last five are kept. A failed build or test leaves the site unchanged, and an
 Nginx configuration that fails its test is restored. Once Certbot has added HTTPS, the script keeps
-`/etc/nginx/sites-available/cap` and replaces only `/etc/nginx/snippets/cap-headers.conf`.
+`/etc/nginx/sites-available/path` and replaces only `/etc/nginx/snippets/path-headers.conf`.
 
-A rollback changes only the application. Years stay on the devices.
+A rollback changes only the application. Years stay on the devices and in Drive.
+
+Each address has its own storage: a year written on `localhost` does not appear on the deployed site. Export it there
+and import it on the first screen of the new address.
 
 ## Update the design system
 

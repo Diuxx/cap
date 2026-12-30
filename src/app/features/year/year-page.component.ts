@@ -7,11 +7,12 @@ import { toLocalDate } from '../../domain/local-date';
 import { exportTypes } from '../../domain/year-export';
 import { FilePicker } from '../../shared/file-picker';
 import { Icon } from '../../shared/icon';
+import { SyncPanel } from '../../shared/sync-panel';
 import { DayGrid } from './day-grid';
 
 @Component({
   selector: 'cap-year-page',
-  imports: [DayGrid, FilePicker, Icon],
+  imports: [DayGrid, FilePicker, Icon, SyncPanel],
   templateUrl: './year-page.component.html',
 })
 export class YearPage {

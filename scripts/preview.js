@@ -15,9 +15,11 @@ const types = {
   '.woff2': 'font/woff2',
 };
 
-// La CSP de production.
+// La CSP de production, plus Nicolabz Identity en local.
 const headers = await readFile(resolve(import.meta.dirname, '../ops/nginx/headers.conf'), 'utf8');
-const contentSecurityPolicy = headers.match(/^add_header Content-Security-Policy "(.+)" always;$/m)[1];
+const contentSecurityPolicy = headers
+  .match(/^add_header Content-Security-Policy "(.+)" always;$/m)[1]
+  .replace('https://auth.nicolabz.dev', '$& http://localhost:3000');
 
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);

@@ -155,6 +155,13 @@ export function tidy<T extends Plan>(plan: T): T {
   return { ...plan, slogan: plan.slogan.trim(), goals };
 }
 
+/** Vrai pour un brouillon où rien n'est écrit : le remplacer ne perd rien. */
+export function isBlank({ slogan, goals }: Year) {
+  return (
+    !slogan.trim() && goals.every(({ title, why, lines }) => !(title + why + lines.join('')).trim())
+  );
+}
+
 export function isReady(year: Year) {
   const { slogan, goals } = tidy(year);
   return slogan !== '' && goals.length > 0;

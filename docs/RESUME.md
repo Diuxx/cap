@@ -16,6 +16,11 @@
   change to the latest record in one transaction. Photos change in the same transaction. Unknown data is refused and left untouched.
 - `core/year-store.ts` holds the opened year in a signal, shows draft edits at once and queues their writes.
   `commit` saves first and displays afterwards; every change to a frozen year uses it.
+- `core/year-sync.ts` keeps frozen years and photos identical in IndexedDB and Drive, through `core/identity-api.ts`
+  (Nicolabz Identity, application `path`, files `annee-<year>.json` and `photo-<id>.json`). It keeps the last common
+  version in `sync-annee-<year>`; `domain/merge.ts` does a three-way merge with it, so posts need no dates or deletion marks.
+  A web lock runs one synchronization at a time across tabs. Two different frozen years are never merged:
+  `layout/year-conflict.ts` asks which one to keep.
 - `shared/hold-button.ts` asks for a 1.4 s press; keyboards and screen readers activate it twice.
 - `src/pwa/sw.js` serves the build files from one versioned cache. `scripts/build-offline.js` lists and
   hashes them after each build. `core/app-update.ts` reloads only when the user asks.
@@ -23,5 +28,5 @@
   verifies a deployed site. `ops/nginx/headers.conf` holds the only copy of the security headers.
 - `scripts/preview.js` serves the production build with that Content Security Policy. Vitest covers the
   routes and domain rules; Playwright covers the screens, the freeze, several tabs, offline use and updates.
-- Path was first named Cap. The repository, component prefix, `cap` database, export type, offline cache and `ops/`
-  scripts keep that name: changing the database or the export type would lose existing data.
+- Path was first named Cap. The repository, component prefix, `cap` database, export type and offline cache
+  keep that name: changing the database or the export type would lose existing data.

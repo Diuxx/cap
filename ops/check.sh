@@ -2,8 +2,9 @@
 set -uo pipefail
 
 # Vérifie un site déployé, sans rien modifier.
-# Usage : bash ops/check.sh [https://cap.nicolabz.dev]
-SITE="${1:-https://cap.nicolabz.dev}"
+# Usage : bash ops/check.sh [https://path.nicolabz.dev]
+SITE="${1:-https://path.nicolabz.dev}"
+IDENTITY="https://auth.nicolabz.dev"
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 FAILURES=0
 
@@ -40,6 +41,8 @@ check "nosniff" "$(header "$SITE/" x-content-type-options)" "nosniff"
 if [[ "$SITE" == https://* ]]; then
   check "HSTS" "$(header "$SITE/" strict-transport-security)" "max-age=31536000"
   check "HTTP redirigé" "$(header "http://${SITE#https://}/" location)" "$SITE/"
+  check "Path déclarée dans Nicolabz Identity" \
+    "$(header "$IDENTITY/api/session" access-control-allow-origin -H "Origin: $SITE")" "$SITE"
 fi
 
 [ "$FAILURES" = "0" ] || { echo "$FAILURES vérification(s) en échec." >&2; exit 1; }

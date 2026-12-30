@@ -3,7 +3,7 @@
 Path helps you choose a slogan and a few goals for the year, then move toward them.
 It is an installable web app.
 
-Google Drive synchronization, sharing and phone widgets are not built yet.
+Sharing and phone widgets are not built yet.
 
 ## Features
 
@@ -12,6 +12,7 @@ Google Drive synchronization, sharing and phone widgets are not built yet.
 - Post what moved, with a photo if you like, in a private feed. Each post climbs a few meters; nothing goes down
   after a pause.
 - Mark a goal as done or let it rest, reread old notes and look back at the whole year.
+- Synchronize the year across devices through your own Google Drive, if you choose to connect it.
 - Export the year with its photos, and import it on another device.
 - Install it as an app and use it offline.
 - Light and dark themes from the Nicolabz design system.
