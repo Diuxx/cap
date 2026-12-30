@@ -588,32 +588,53 @@ cap-goal-details {
   line-height: 1.1;
 }
 
-.week-grid {
+cap-day-grid {
   display: grid;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 5px;
+  gap: 12px;
 
-  span {
-    aspect-ratio: 1;
-    border-radius: 5px;
-    background: var(--color-soft);
+  // Assez large : les deux moitiés de l'année côte à côte.
+  @media (min-width: 560px) {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  text {
+    fill: var(--color-text-secondary);
+    font-size: 12.5px;
+  }
+
+  rect {
+    fill: var(--color-soft);
   }
 
   [data-level='1'] {
-    background: color-mix(in srgb, var(--color-accent) 38%, var(--color-soft));
+    fill: color-mix(in srgb, var(--color-accent) 38%, var(--color-soft));
   }
   [data-level='2'] {
-    background: color-mix(in srgb, var(--color-accent) 65%, var(--color-soft));
+    fill: color-mix(in srgb, var(--color-accent) 65%, var(--color-soft));
   }
   [data-level='3'] {
-    background: var(--color-accent);
+    fill: var(--color-accent);
   }
 
-  .current {
-    box-shadow:
-      0 0 0 2px var(--color-surface),
-      0 0 0 4px var(--color-accent);
+  .today {
+    stroke: var(--color-accent);
+    stroke-width: 2;
   }
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .effort label {

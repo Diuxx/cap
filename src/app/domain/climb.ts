@@ -12,7 +12,6 @@ export const landmarks = [
   { name: 'Mont Blanc', altitude: 4806 },
 ] as const;
 
-const weeksInYear = 53;
 const memoryAge = 90;
 
 export function altitudeOf(posts: readonly Post[]) {
@@ -50,16 +49,4 @@ export function monthsInto(date: string, year: number) {
   const [, month, day] = date.split('-').map(Number);
   const daysInMonth = new Date(year, month, 0).getDate();
   return month - 1 + (day - 1) / daysInMonth;
-}
-
-/** Semaine de l'année, de 0 à 52. Ce qui précède le 1er janvier compte dans la première. */
-export function weekOf(date: string, year: number) {
-  const week = Math.floor(daysBetween(`${year}-01-01`, date) / 7);
-  return Math.min(weeksInYear - 1, Math.max(0, week));
-}
-
-export function altitudeByWeek(posts: readonly Post[], year: number) {
-  const weeks = Array.from({ length: weeksInYear }, () => 0);
-  for (const post of posts) weeks[weekOf(post.date, year)] += kinds[post.kind].meters;
-  return weeks;
 }

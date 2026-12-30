@@ -447,3 +447,33 @@ test('accomplit un objectif, le retire du fil puis le rouvre', async ({ page }) 
   await page.reload();
   await expect(goal).toContainText('20 m en 1 post');
 });
+
+test('montre l’année jour par jour', async ({ page }) => {
+  const day = (id: string, date: string, kind = 'small') => {
+    return { id, goalId: 'course', kind, date, text: 'x', photoId: null, kept: false };
+  };
+  const posts = [
+    day('1', '2026-12-30'),
+    day('2', '2027-01-09', 'thought'),
+    day('3', '2027-01-10', 'milestone'),
+    day('4', '2027-03-08'),
+    day('5', '2027-06-18', 'step'),
+  ];
+  await openFrozen(page, { posts });
+  for (const width of [360, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/annee');
+    const cells = page.locator('cap-day-grid rect');
+    // L'année, et les 30 et 31 décembre qui suivent le gel.
+    await expect(cells).toHaveCount(367);
+    await expect(page.locator('cap-day-grid rect:not([data-level="0"])')).toHaveCount(5);
+    await expect(page.locator('cap-day-grid .today')).toHaveCount(1);
+    await expect(page.getByText('semaines où tu as avancé')).toContainText('4');
+    await expect(page.getByRole('listitem').filter({ hasText: 'janvier' })).toHaveText(
+      'janvier : 2 jours avec un post',
+    );
+    expect((await cells.first().boundingBox())!.width).toBeGreaterThan(7);
+    const folder = process.env['SCREENSHOTS'];
+    if (folder) await page.screenshot({ path: `${folder}/annee-${width}.png` });
+  }
+});

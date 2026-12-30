@@ -1,15 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
 import { YearBackup } from '../../core/year-backup';
 import { YearStore } from '../../core/year-store';
-import { altitudeByWeek, altitudeOf, landmarks, weekOf } from '../../domain/climb';
+import { activeWeeks, daysOf } from '../../domain/calendar';
+import { altitudeOf, landmarks } from '../../domain/climb';
 import { toLocalDate } from '../../domain/local-date';
 import { exportTypes } from '../../domain/year-export';
 import { FilePicker } from '../../shared/file-picker';
 import { Icon } from '../../shared/icon';
+import { DayGrid } from './day-grid';
 
 @Component({
   selector: 'cap-year-page',
-  imports: [FilePicker, Icon],
+  imports: [DayGrid, FilePicker, Icon],
   templateUrl: './year-page.component.html',
 })
 export class YearPage {
@@ -18,15 +20,9 @@ export class YearPage {
   protected readonly backup = inject(YearBackup);
   protected readonly exportTypes = exportTypes;
   protected readonly altitude = computed(() => altitudeOf(this.year().posts));
-  protected readonly weeks = computed(() => {
-    const { posts, year } = this.year();
-    const current = weekOf(toLocalDate(new Date()), year);
-    return altitudeByWeek(posts, year).map((meters, index) => ({
-      level: levelOf(meters),
-      current: index === current,
-    }));
-  });
-  protected readonly activeWeeks = computed(() => this.weeks().filter((week) => week.level > 0).length);
+  protected readonly today = toLocalDate(new Date());
+  protected readonly days = computed(() => daysOf(this.year()));
+  protected readonly activeWeeks = computed(() => activeWeeks(this.days()));
   protected readonly efforts = computed(() =>
     this.store.plan().goals.map((goal) => ({
       goal,
@@ -37,10 +33,4 @@ export class YearPage {
   protected readonly landmarks = computed(() =>
     landmarks.map((landmark) => ({ ...landmark, reached: landmark.altitude <= this.altitude() })),
   );
-}
-
-function levelOf(meters: number) {
-  if (meters === 0) return 0;
-  if (meters < 40) return 1;
-  return meters < 100 ? 2 : 3;
 }

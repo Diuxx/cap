@@ -19,6 +19,15 @@ export function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / dayDuration);
 }
 
+export function addDays(localDate: string, days: number) {
+  return new Date(Date.parse(localDate) + days * dayDuration).toISOString().slice(0, 10);
+}
+
+/** Jour de la semaine, de 0 pour lundi à 6 pour dimanche. */
+export function weekdayOf(localDate: string) {
+  return (new Date(Date.parse(localDate)).getUTCDay() + 6) % 7;
+}
+
 /** « 1er janvier 2027 » pour « 2027-01-01 », sans passer par UTC, qui pourrait changer le jour. */
 export function formatLocalDate(localDate: string, { withYear = true } = {}) {
   const [year, month, day] = localDate.split('-').map(Number);

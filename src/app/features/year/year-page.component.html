@@ -5,11 +5,8 @@
       <strong>{{ activeWeeks() }}</strong>
       {{ activeWeeks() > 1 ? 'semaines' : 'semaine' }} où tu as avancé
     </p>
-    <div class="week-grid" aria-hidden="true">
-      @for (week of weeks(); track $index) {
-        <span [attr.data-level]="week.level" [class.current]="week.current"></span>
-      }
-    </div>
+    <cap-day-grid [days]="days()" [today]="today" />
+    <p class="hint">Un carré par jour, plus marqué quand tu as beaucoup avancé.</p>
   </section>
   <section class="nz-panel year-panel">
     <h2>Où tu as mis ton énergie</h2>
