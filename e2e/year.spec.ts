@@ -13,7 +13,9 @@ test('prépare une année, la fige et la retrouve après un rechargement', async
   await freeze(page);
   await expect(page.getByText(`« ${slogan} »`)).toBeVisible();
   await expect(page.getByText('1 objectif', { exact: true })).toBeVisible();
-  await expect(page.getByText('L’important, c’est d’avancer vers eux.')).toBeVisible();
+  await expect(
+    page.getByText('C’est une direction, pas une promesse. Avance à ton rythme.'),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Ouvrir mon fil' }).click();
   await page.getByRole('link', { name: 'Objectifs' }).click();
   await expect(page.getByText('Figés le 30 décembre 2026')).toBeVisible();
