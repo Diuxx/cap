@@ -180,12 +180,14 @@ test('permet trois corrections après le gel, puis aucune', async ({ page }) => 
     await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
     await page.getByLabel('Mon objectif').fill(`Courir ${index + 1}`);
     await page.getByLabel('Pourquoi c’est important').fill(`Raison ${index + 1}`);
+    if (index === 2) await page.getByLabel('Mon slogan').fill(longSlogan);
     await page.getByRole('button', { name: 'Valider ma correction' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Corriger' }).click();
     await expect(page.getByRole('heading', { name: `Courir ${index + 1}` })).toBeVisible();
   }
   await expect(page.getByText('Tes 3 corrections de l’année sont utilisées.')).toBeVisible();
   await page.reload();
+  await expect(page.getByText(`« ${longSlogan} »`)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Courir 3' })).toBeVisible();
   await expect(page.getByText('Raison 3')).toBeVisible();
   await page.goto('/objectifs/corriger');

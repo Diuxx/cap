@@ -2,7 +2,7 @@
   <h1>Mes objectifs {{ year().year }}</h1>
   <div class="vow">
     <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
-    <p>{{ vow }}</p>
+    <p>« {{ plan().slogan }} »</p>
   </div>
   @for (item of goals(); track item.goal.id) {
     <article [capGoal]="item.goal" [class.resting]="item.resting">
