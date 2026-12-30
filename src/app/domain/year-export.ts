@@ -1,6 +1,7 @@
 import { parseYear, Year, YearError } from './year';
 
 export const exportTypes = '.json,application/json';
+/** Premier nom de l'application, gardé pour relire les anciens exports. */
 const type = 'cap-export';
 const photoPattern = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
 

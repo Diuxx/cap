@@ -10,8 +10,8 @@ import { YearStore } from './core/year-store';
   template: `
     @if (store.unreadable()) {
       <div class="nz-alert nz-alert-error" role="alert">
-        Cap ne peut pas lire ton année sur cet appareil. Rien n’a été effacé. Recharge la page, et quitte
-        la navigation privée si tu l’utilises.
+        Path ne peut pas lire ton année sur cet appareil. Rien n’a été effacé. Recharge la page, et
+        quitte la navigation privée si tu l’utilises.
       </div>
     }
     <router-outlet />

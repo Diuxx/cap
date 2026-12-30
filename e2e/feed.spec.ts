@@ -209,7 +209,7 @@ test('exporte une année et la retrouve sur un autre appareil', async ({ page, b
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exporter' }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe('cap-2027.json');
+  expect(download.suggestedFilename()).toBe('path-2027.json');
   const file = await download.path();
   expect(JSON.parse(await readFile(file, 'utf8')).year.slogan).toBe(slogan);
 
@@ -221,7 +221,7 @@ test('exporte une année et la retrouve sur un autre appareil', async ({ page, b
     mimeType: 'application/json',
     buffer: Buffer.from('{}'),
   });
-  await expect(device.getByText('n’est pas un export de Cap')).toBeVisible();
+  await expect(device.getByText('n’est pas un export de Path')).toBeVisible();
   await pickFile(device, 'J’ai déjà un export', file);
   await expect(device).toHaveURL('/fil');
   await expect(device.getByRole('article')).toHaveCount(2);

@@ -1,7 +1,7 @@
-# Cap
+# Path
 
-Cap helps you choose a slogan and a few goals for the year, then move toward them.
-It is an installable web app. "Cap" is a working name.
+Path helps you choose a slogan and a few goals for the year, then move toward them.
+It is an installable web app.
 
 Google Drive synchronization, sharing and phone widgets are not built yet.
 

@@ -12,9 +12,9 @@ import { UpdateBanner } from '../shared/update-banner';
   template: `
     <div class="nz-app-shell cap-shell">
       <header class="nz-header">
-        <a class="nz-brand" routerLink="/" aria-label="Cap, accueil">
-          <img class="nz-brand-mark" src="/brand/cap.svg" width="34" height="34" alt="" />
-          Cap
+        <a class="nz-brand" routerLink="/" aria-label="Path, accueil">
+          <img class="nz-brand-mark" src="/brand/path.svg" width="34" height="34" alt="" />
+          Path
         </a>
         @if (year().frozenOn) {
           <nav class="nz-top-nav nz-top-nav-icons" aria-label="Navigation principale">

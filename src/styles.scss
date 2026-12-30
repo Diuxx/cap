@@ -30,6 +30,12 @@
   white-space: nowrap;
 }
 
+// L'icône se pose sur l'en-tête, sans le carré du design system.
+.cap-shell .nz-brand-mark {
+  border-radius: 0;
+  background: none;
+}
+
 .page {
   display: grid;
   gap: 16px;

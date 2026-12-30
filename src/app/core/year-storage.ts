@@ -72,6 +72,7 @@ export class YearStorage {
 
 function openDatabase() {
   return new Promise<IDBDatabase>((resolve, reject) => {
+    // Premier nom de l'application, gardé : en changer ferait perdre les années déjà enregistrées.
     const request = indexedDB.open('cap', 1);
     request.onupgradeneeded = () => request.result.createObjectStore(storeName);
     request.onsuccess = () => resolve(request.result);

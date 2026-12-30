@@ -22,7 +22,7 @@ The browser tests need Chromium: run `npx playwright install chromium` once, or 
 
 A year is stored in this browser's IndexedDB, separately for each address and port. There is no copy elsewhere
 yet: clearing the site data permanently deletes it.
-**Exporter**, in the year screen, downloads `cap-<year>.json` with the posts and photos, in plain text. When a year is frozen, Cap asks the browser to keep its
+**Exporter**, in the year screen, downloads `path-<year>.json` with the posts and photos, in plain text. When a year is frozen, Path asks the browser to keep its
 data; the browser may refuse.
 
 **Importer** adds missing posts back, including deleted ones, and keeps the device's version of the others. It refuses
@@ -49,17 +49,17 @@ Use the browser menu. After
 the first visit the application opens offline. The development server has no service worker: use
 `npm run build` and `npm run preview` to try it.
 
-When a new version is ready, Cap shows a banner and waits for **Recharger**.
+When a new version is ready, Path shows a banner and waits for **Recharger**.
 
 Pages are served with the headers they had when cached: a change to the Content Security Policy alone
 reaches installed devices only with the next version whose files differ.
 
 ## Deployment
 
-These scripts come from Vault and have not been run for Cap yet.
+These scripts come from Vault and have not been run for Path yet.
 
 The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 24.15 or later in the 24.x line.
-Cap itself is static files: nothing runs after the deployment.
+Path itself is static files: nothing runs after the deployment.
 
 The default address, `cap.nicolabz.dev`, is provisional. Before the first deployment, point its DNS record to the
 server, with ports 80 and 443 open. Then, from a clone of the repository on the server:

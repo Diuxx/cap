@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Cap",
-  "short_name": "Cap",
+  "name": "Path",
+  "short_name": "Path",
   "description": "Un slogan, quelques objectifs, et une année pour avancer vers eux.",
   "lang": "fr",
   "start_url": "/",
@@ -11,19 +11,19 @@
   "theme_color": "#381f32",
   "icons": [
     {
-      "src": "/brand/cap-192.png",
+      "src": "/brand/path-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/cap-512.png",
+      "src": "/brand/path-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/cap-maskable-512.png",
+      "src": "/brand/path-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -34,4 +34,11 @@ describe('export', () => {
     ];
     for (const file of files) expect(() => parseExport(file)).toThrow('invalid');
   });
+
+  it('relit un export fait avant que l’application s’appelle Path', () => {
+    const goals = [{ id: 'a', title: 'Courir', lines: ['Deux fois par semaine'] }];
+    const old = { format: 1, year: 2027, slogan: 'Oser', goals, frozenOn: '2026-12-30' };
+    const text = JSON.stringify({ type: 'cap-export', year: old, photos: {} });
+    expect(parseExport(text).year).toMatchObject({ slogan: 'Oser', posts: [], done: [] });
+  });
 });

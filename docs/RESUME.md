@@ -23,3 +23,5 @@
   verifies a deployed site. `ops/nginx/headers.conf` holds the only copy of the security headers.
 - `scripts/preview.js` serves the production build with that Content Security Policy. Vitest covers the
   routes and domain rules; Playwright covers the screens, the freeze, several tabs, offline use and updates.
+- Path was first named Cap. The repository, component prefix, `cap` database, export type, offline cache and `ops/`
+  scripts keep that name: changing the database or the export type would lose existing data.

@@ -26,7 +26,7 @@ export class YearBackup {
     const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `cap-${year.year}.json`;
+    link.download = `path-${year.year}.json`;
     link.click();
     // Le navigateur lit l'adresse après le clic.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -49,7 +49,7 @@ export class YearBackup {
 
 function describe(error: unknown) {
   const code = error instanceof YearError ? error.code : null;
-  if (code === 'invalid') return 'Ce fichier n’est pas un export de Cap.';
+  if (code === 'invalid') return 'Ce fichier n’est pas un export de Path.';
   if (code === 'other-year') return 'Cet export vient d’une autre année que celle ouverte ici.';
   return 'L’année n’a pas pu être enregistrée sur cet appareil.';
 }
