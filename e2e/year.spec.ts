@@ -65,8 +65,16 @@ test('replie un objectif quand on passe au suivant et le déplie à la demande',
   await expect(page.getByLabel('Mon objectif')).toHaveValue('');
   const title = page.getByRole('heading', { name: 'Courir un semi-marathon' });
   await expect(title).toBeVisible();
-  const [bar, text] = [await title.locator('..').boundingBox(), await title.boundingBox()];
-  expect(text!.x + text!.width / 2).toBeCloseTo(bar!.x + bar!.width / 2, 0);
+  // Replié ou déplié, le titre s'aligne à gauche sur les champs.
+  const textLeft = (heading: typeof title) =>
+    heading.evaluate(
+      (h2) => h2.getBoundingClientRect().left + parseFloat(getComputedStyle(h2).paddingLeft),
+    );
+  const field = (await page.getByLabel('Mon objectif').boundingBox())!;
+  expect(Math.abs((await textLeft(title)) - field.x)).toBeLessThan(2);
+  const second = page.getByRole('heading', { name: 'Objectif 2' });
+  expect(Math.abs((await textLeft(second)) - field.x)).toBeLessThan(2);
+  await expect(title).toHaveCSS('text-align', 'start');
 
   await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
   await expect(page.getByLabel('Mon objectif')).toHaveValue('Courir un semi-marathon');

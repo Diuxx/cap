@@ -84,23 +84,21 @@
 
 .goal-window-bar {
   display: grid;
-  // Deux bords égaux : le titre reste au centre de la carte malgré les boutons.
-  grid-template-columns: 92px minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   min-height: 52px;
   background: var(--color-soft);
 
   h2 {
     display: -webkit-box;
-    grid-column: 2;
     margin: 0;
-    padding-block: 6px;
+    // Même retrait que les champs de la carte.
+    padding: 6px 8px 6px 20px;
     overflow: hidden;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.25;
     overflow-wrap: anywhere;
-    text-align: center;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
