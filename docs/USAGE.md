@@ -36,6 +36,7 @@ confirming costs nothing. There is no way to unfreeze a year. To start again dur
 
 A slogan holds up to 140 characters. Behind it, the feed draws the year as a pixel art ridge with one peak per month.
 The large dot is today and the small crosses are posts, limited to the selected goal. Peak heights measure nothing.
+When the app opens, the dot walks the ridge up to today and the clouds drift, unless the device asks for reduced motion.
 Selecting a goal also shows its details in a folded panel.
 
 ## Install and update

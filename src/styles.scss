@@ -286,6 +286,23 @@ cap-goal-details {
   fill: color-mix(in srgb, var(--color-scene-hill1) 65%, var(--color-scene-hill2));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  // Un pixel du dessin à la fois : les nuages glissent sans devenir flous.
+  .climb-light-clouds {
+    animation: climb-drift 240s steps(192) infinite;
+  }
+
+  .climb-dark-clouds {
+    animation: climb-drift 170s steps(192) infinite;
+  }
+}
+
+@keyframes climb-drift {
+  to {
+    transform: translateX(192px);
+  }
+}
+
 .climb-range {
   fill: var(--color-scene-hill3);
 }

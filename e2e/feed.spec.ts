@@ -273,9 +273,9 @@ test('situe le jour et les avancées sur la crête de l’année', async ({ page
   await expect(steps).toHaveCount(2);
   const left = async (part: string) => (await page.locator(part).first().boundingBox())!.x;
   const frame = (await page.locator('.climb').boundingBox())!;
-  const share = ((await left('.climb-today')) - frame.x) / frame.width;
-  expect(share).toBeGreaterThan(0.4);
-  expect(share).toBeLessThan(0.5);
+  const share = async () => ((await left('.climb-today')) - frame.x) / frame.width;
+  await expect.poll(share).toBeGreaterThan(0.45);
+  expect(await share()).toBeLessThan(0.5);
   await expect(page.locator('details')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();
@@ -292,4 +292,35 @@ test('situe le jour et les avancées sur la crête de l’année', async ({ page
   await expect(page.getByText('Tu n’as rien noté de plus')).toBeVisible();
   await page.getByRole('button', { name: 'Tout' }).click();
   await expect(page.locator('details')).toHaveCount(0);
+});
+
+test('anime le paysage à l’ouverture, une seule fois', async ({ page }) => {
+  await openFrozen(page);
+  const today = page.locator('.climb-today');
+  const left = async () => (await today.boundingBox())!.x;
+  const start = await left();
+  await expect.poll(left).toBeGreaterThan(start + 20);
+  // Le 18 juin : le point s'arrête, sans continuer dans l'année.
+  const arrived = page.locator('.climb-today[transform^="translate(90 "]');
+  await expect(arrived).toBeVisible();
+
+  const clouds = page.locator('.climb-dark-clouds');
+  const drift = () => clouds.evaluate((group) => getComputedStyle(group).transform);
+  const first = await drift();
+  await expect.poll(drift).not.toBe(first);
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Objectifs' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Fil' }).click();
+  await expect(today).toBeVisible();
+  expect(await arrived.count()).toBe(1);
+});
+
+test('garde le paysage fixe si les animations sont réduites', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFrozen(page);
+  await expect(page.locator('.climb-today')).toHaveAttribute('transform', /^translate\(90 /);
+  const running = await page
+    .locator('.climb')
+    .evaluate((scene) => scene.getAnimations({ subtree: true }).length);
+  expect(running).toBe(0);
 });
