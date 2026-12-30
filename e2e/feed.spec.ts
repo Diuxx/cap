@@ -324,3 +324,72 @@ test('garde le paysage fixe si les animations sont réduites', async ({ page }) 
     .evaluate((scene) => scene.getAnimations({ subtree: true }).length);
   expect(running).toBe(0);
 });
+
+const longTitles = [
+  'Batch cooking le dimanche',
+  'Une initiative sociale par jour',
+  'Lire 15 à 20 minutes par jour',
+  'Reprendre la course à pied et finir un semi-marathon avant l’automne !',
+  'Apprendre la guitare et jouer un morceau entier devant ma famille, oui',
+];
+const longGoals = {
+  goals: longTitles.map((title, index) => ({ id: String(index), title, lines: [] })),
+};
+/** Vrai si le bouton tient en entier dans la rangée, hors du fondu quand elle défile. */
+const isWhole = (page: Page, title: string, fade: number) =>
+  page.getByRole('button', { name: title }).evaluate((chip, margin) => {
+    const [inner, outer] = [chip, chip.parentElement!].map((item) => item.getBoundingClientRect());
+    return inner.left >= outer.left + margin - 1 && inner.right <= outer.right - margin + 1;
+  }, fade);
+
+test('montre tous les filtres à la souris, même dans une fenêtre étroite', async ({ page }) => {
+  await openFrozen(page, longGoals);
+  const list = page.getByRole('group', { name: 'Filtrer par objectif' });
+  for (const width of [360, 630, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const title of longTitles) expect(await isWhole(page, title, 0)).toBe(true);
+    expect(await list.evaluate((group) => group.scrollWidth <= group.clientWidth)).toBe(true);
+    const folder = process.env['SCREENSHOTS'];
+    if (folder) await page.screenshot({ path: `${folder}/filtres-${width}.png` });
+  }
+});
+
+test.describe('au doigt', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 800 } });
+
+  test('amène le filtre choisi en entier et signale la suite', async ({ page }) => {
+    await openFrozen(page, longGoals);
+    const list = page.getByRole('group', { name: 'Filtrer par objectif' });
+    await expect(list).toHaveClass(/more-after/);
+    await expect(list).not.toHaveClass(/more-before/);
+    for (const title of longTitles) {
+      await page.getByRole('button', { name: title }).tap();
+      await expect.poll(() => isWhole(page, title, 0)).toBe(true);
+    }
+    await expect(list).toHaveClass(/more-before/);
+    await expect(list).not.toHaveClass(/more-after/);
+
+    await page.getByRole('button', { name: longTitles[3] }).tap();
+    await expect.poll(() => isWhole(page, longTitles[3], 28)).toBe(true);
+    const folder = process.env['SCREENSHOTS'];
+    if (folder) await page.screenshot({ path: `${folder}/filtres-doigt.png` });
+    // Le filtre gardé dans l'adresse est visible dès l'ouverture.
+    await page.reload();
+    await expect.poll(() => isWhole(page, longTitles[3], 28)).toBe(true);
+  });
+
+  test('garde visible le filtre atteint au clavier', async ({ page }) => {
+    await openFrozen(page, longGoals);
+    await page.getByRole('button', { name: 'Tout' }).focus();
+    for (const title of longTitles) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: title })).toBeFocused();
+      await expect.poll(() => isWhole(page, title, 0)).toBe(true);
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: longTitles[4] })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+});

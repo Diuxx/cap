@@ -337,6 +337,47 @@ cap-goal-details {
   fill: var(--color-scene-text);
 }
 
+.filters {
+  --fade: 28px;
+  align-items: center;
+  scroll-padding-inline: var(--fade);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before, 0px) calc(100% - var(--fade-after, 0px)),
+    transparent
+  );
+
+  &.more-before {
+    --fade-before: var(--fade);
+  }
+
+  &.more-after {
+    --fade-after: var(--fade);
+  }
+
+  // Un titre long passe à la ligne pour tenir en entier entre les deux fondus.
+  .nz-chip {
+    max-width: calc(100% - 2 * var(--fade));
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+  }
+
+  // Une souris ne fait pas défiler une rangée sur le côté : tout reste visible.
+  @media (hover: hover) and (pointer: fine) {
+    flex-wrap: wrap;
+    overflow: visible;
+    border-radius: 0;
+    mask-image: none;
+
+    .nz-chip {
+      max-width: 100%;
+    }
+  }
+}
+
 .goal-panel {
   // `inherit` du design system passe par le slot de <details>, qui n'a pas d'arrondi.
   summary {

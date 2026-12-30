@@ -13,7 +13,12 @@
       }
     </div>
   </section>
-  <div class="nz-chip-list nz-chip-list-scroll" role="group" aria-label="Filtrer par objectif">
+  <div
+    class="nz-chip-list nz-chip-list-scroll filters"
+    role="group"
+    aria-label="Filtrer par objectif"
+    [capChipScroller]="objectif()"
+  >
     <button class="nz-chip" type="button" [attr.aria-pressed]="!objectif()" (click)="filter(null)">
       Tout
     </button>

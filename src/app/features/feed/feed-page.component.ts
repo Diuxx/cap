@@ -5,6 +5,7 @@ import { altitudeOf, findMemory, newestFirst, nextLandmark, yearShare } from '..
 import { formatLocalDate, toLocalDate } from '../../domain/local-date';
 import { GoalDetails } from '../../shared/goal-details';
 import { Icon } from '../../shared/icon';
+import { ChipScroller } from './chip-scroller';
 import { Climb } from './climb';
 import { PostCard } from './post-card';
 
@@ -14,7 +15,7 @@ const memoryDistance = 5;
 
 @Component({
   selector: 'cap-feed-page',
-  imports: [RouterLink, Climb, GoalDetails, Icon, PostCard],
+  imports: [RouterLink, ChipScroller, Climb, GoalDetails, Icon, PostCard],
   templateUrl: './feed-page.component.html',
 })
 export class FeedPage {
