@@ -2,10 +2,10 @@
 
 ## Purpose and technology
 
-Cap is a yearly goals application built with Angular 22 as a static PWA, on the model of Vault.
-There is no Cap backend. Synchronization is planned through Nicolabz Identity
+Path is a yearly goals application built with Angular 22 as a static PWA, on the model of Vault.
+There is no Path backend. Synchronization is planned through Nicolabz Identity
 (`https://auth.nicolabz.dev`) and Google Drive, and is not implemented yet.
-The name and the address `cap.nicolabz.dev` are provisional.
+The application was first named Cap; the repository and some internal names keep it. The address is not decided yet.
 
 ## Architecture and conventions
 

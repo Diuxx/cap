@@ -31,7 +31,10 @@
 }
 
 // L'icône se pose sur l'en-tête, sans le carré du design system.
+// 32 px : deux pixels d'écran par pixel du dessin.
 .cap-shell .nz-brand-mark {
+  width: 32px;
+  height: 32px;
   border-radius: 0;
   background: none;
 }
