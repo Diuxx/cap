@@ -264,15 +264,18 @@ test('affiche un long slogan en entier dans le fil', async ({ page }) => {
   if (folder) await page.screenshot({ path: `${folder}/long-fil.png` });
 });
 
-test('situe le jour et les avancées sur le plateau de l’année', async ({ page }) => {
+test('situe le jour et les avancées sur la crête de l’année', async ({ page }) => {
   await openFrozen(page);
   await expect(page.getByText('18 juin, 46 % de l’année')).toBeVisible();
   await post(page, { text: 'Premier souvenir', date: '2027-01-09' });
   await post(page, { text: 'Joué devant des amis', goal: 'Apprendre la guitare', date: '2027-04-10' });
   const steps = page.locator('.climb-step');
   await expect(steps).toHaveCount(2);
-  await expect(page.locator('.climb-mountain')).toHaveCount(12);
-  await expect(page.locator('.climb-mountain.passed')).toHaveCount(6);
+  const left = async (part: string) => (await page.locator(part).first().boundingBox())!.x;
+  const frame = (await page.locator('.climb').boundingBox())!;
+  const share = ((await left('.climb-today')) - frame.x) / frame.width;
+  expect(share).toBeGreaterThan(0.4);
+  expect(share).toBeLessThan(0.5);
   await expect(page.locator('details')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();

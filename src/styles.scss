@@ -184,6 +184,8 @@ cap-goal-details {
 
 .hero {
   display: grid;
+  // Garde le paysage, passé derrière le texte, au-dessus du fond de la page.
+  isolation: isolate;
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--color-scene-background);
@@ -192,6 +194,10 @@ cap-goal-details {
   > :is(h1, p) {
     margin: 0;
     padding-inline: 20px;
+    // Le texte reste lisible quand il passe devant la lune.
+    text-shadow:
+      0 0 3px var(--color-scene-background),
+      0 0 8px var(--color-scene-background);
   }
 
   > h1 {
@@ -221,68 +227,97 @@ cap-goal-details {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 16px;
-  padding: 6px 20px 14px;
+  padding: 4px 20px 14px;
+  background: var(--color-scene-background);
   font-size: 14px;
 }
 
+// Paysage en pixel art, aux couleurs de scène du design system. Il déborde derrière le titre.
 .climb {
+  z-index: -1;
   display: block;
   width: 100%;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  margin-top: 6px;
+  overflow: visible;
+  shape-rendering: crispEdges;
 }
 
-.climb-board {
+.climb-sky {
+  [data-level='1'] {
+    --tone: color-mix(in srgb, var(--color-scene-background) 45%, var(--color-scene-hill4));
+  }
+  [data-level='2'] {
+    --tone: var(--color-scene-hill4);
+  }
+  [data-level='3'] {
+    --tone: var(--color-scene-hill3);
+  }
+  [data-level='4'] {
+    --tone: var(--color-scene-hill2);
+  }
+
+  rect {
+    fill: var(--tone);
+  }
+
+  path {
+    stroke: var(--tone);
+  }
+
+  .climb-stars {
+    fill: var(--color-scene-birds);
+    stroke: none;
+  }
+}
+
+.climb-moon {
+  fill: color-mix(in srgb, var(--color-scene-accent) 45%, var(--color-scene-text));
+}
+
+.climb-spots {
+  fill: color-mix(in srgb, var(--color-scene-accent) 85%, var(--color-scene-hill1));
+}
+
+.climb-clouds {
   fill: var(--color-scene-hill4);
 }
 
-.climb-edge {
-  fill: color-mix(in srgb, var(--color-scene-hill4) 60%, var(--color-scene-background));
+.climb-light-clouds {
+  fill: color-mix(in srgb, var(--color-scene-hill1) 65%, var(--color-scene-hill2));
 }
 
-.climb-mountain {
+.climb-range {
   fill: var(--color-scene-hill3);
-
-  &.passed {
-    fill: var(--color-scene-hill1);
-  }
 }
 
-.climb-snow {
-  fill: var(--color-scene-hill2);
-
-  .passed > & {
-    fill: var(--color-scene-text);
-  }
+.climb-range-light {
+  fill: color-mix(in srgb, var(--color-scene-hill2) 60%, var(--color-scene-hill3));
 }
 
-.climb-shade {
-  fill: color-mix(in srgb, var(--color-scene-background) 35%, transparent);
+.climb-range-glow {
+  fill: color-mix(in srgb, var(--color-scene-sun) 32%, var(--color-scene-hill2));
 }
 
-.climb-ahead {
-  stroke: color-mix(in srgb, var(--color-scene-text) 55%, transparent);
-  stroke-dasharray: 0.5 5;
-  stroke-width: 2;
+.climb-ridge {
+  fill: var(--color-scene-background);
 }
 
-.climb-walked {
-  stroke: var(--color-scene-sun);
-  stroke-width: 3;
+.climb-ridge-light {
+  fill: var(--color-scene-hill4);
+}
+
+.climb-walked,
+.climb-flag,
+.climb-today {
+  fill: var(--color-scene-sun);
+}
+
+.climb-today-edge {
+  fill: var(--color-scene-background);
 }
 
 .climb-step {
   fill: var(--color-scene-text);
-  stroke: var(--color-scene-background);
-  stroke-width: 1.5;
-}
-
-.climb-flag,
-.climb-today {
-  fill: var(--color-scene-sun);
-  stroke: var(--color-scene-text);
-  stroke-width: 1.5;
 }
 
 .goal-panel {
