@@ -3,7 +3,7 @@
     <svg capIcon="arrow-left"></svg>Slogan
   </a>
   <h1>Vers quoi <span class="nowrap">veux-tu</span> avancer ?</h1>
-  <p>De un à cinq objectifs, avec leurs grandes lignes.</p>
+  <p>De un à cinq objectifs, avec ce qui les motive et comment avancer.</p>
   @for (goal of year().goals; track goal.id) {
     <section
       [capGoalWindow]="goal"
@@ -31,9 +31,9 @@
   <cap-dialog title="Supprimer cet objectif ?" (closed)="removing.set(null)">
     <p>
       @if (goal.title.trim()) {
-        « {{ goal.title.trim() }} » et ses grandes lignes seront effacés.
+        « {{ goal.title.trim() }} », son pourquoi et ses actions seront effacés.
       } @else {
-        Cet objectif sans titre et ses grandes lignes seront effacés.
+        Cet objectif sans titre, son pourquoi et ses actions seront effacés.
       }
     </p>
     <div class="nz-dialog-actions">

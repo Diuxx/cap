@@ -4,6 +4,7 @@ export const limits = {
   goals: 5,
   slogan: 140,
   title: 70,
+  why: 300,
   lines: 1000,
   post: 500,
   corrections: 3,
@@ -15,7 +16,9 @@ const firstPlanningMonth = 10;
 export interface Goal {
   readonly id: string;
   readonly title: string;
-  /** Grandes lignes. Un brouillon garde les lignes vides, le gel les retire. */
+  /** Ce qui rend l'objectif important, ou une chaîne vide. */
+  readonly why: string;
+  /** Actions pour avancer. Un brouillon garde les lignes vides, le gel les retire. */
   readonly lines: readonly string[];
 }
 
@@ -115,7 +118,7 @@ export function toSingleLine(slogan: string) {
 export function addGoal(year: Year, id: string): Year {
   requireDraft(year);
   if (year.goals.length >= limits.goals) throw new YearError('too-many-goals');
-  return { ...year, goals: [...year.goals, { id, title: '', lines: [] }] };
+  return { ...year, goals: [...year.goals, { id, title: '', why: '', lines: [] }] };
 }
 
 export function changeGoal(year: Year, id: string, changes: Partial<Omit<Goal, 'id'>>): Year {
@@ -134,6 +137,7 @@ export function tidy<T extends Plan>(plan: T): T {
     .map((goal) => ({
       id: goal.id,
       title: goal.title.trim(),
+      why: goal.why.trim(),
       lines: goal.lines.map((line) => line.trim()).filter(Boolean),
     }))
     .filter((goal) => goal.title);
@@ -168,7 +172,7 @@ export function correctionsLeft(year: Year) {
 
 export function isSamePlan(a: Plan, b: Plan) {
   const text = ({ slogan, goals }: Plan) =>
-    JSON.stringify([slogan, goals.map(({ id, title, lines }) => [id, title, lines])]);
+    JSON.stringify([slogan, goals.map(({ id, title, why, lines }) => [id, title, why, lines])]);
   return text(tidy(a)) === text(tidy(b));
 }
 
@@ -263,7 +267,16 @@ export function parseYear(value: unknown): Year {
     posts.every(isPost) &&
     new Set(posts.map((post) => post.id)).size === posts.length;
   if (!valid) throw new YearError('invalid');
-  return { ...value, corrections, resting, posts } as unknown as Year;
+  return {
+    ...value,
+    goals: goals.map(withWhy),
+    corrections: corrections.map((correction) => ({
+      ...correction,
+      goals: correction.goals.map(withWhy),
+    })),
+    resting,
+    posts,
+  } as unknown as Year;
 }
 
 function requireDraft(year: Year) {
@@ -279,11 +292,17 @@ function requireValidPost(year: Year, post: Post) {
   if (!known || !isPost(post) || (!post.text.trim() && !post.photoId)) throw new YearError('invalid');
 }
 
+/** Les objectifs écrits avant l'arrivée du « pourquoi » n'en ont pas. */
+function withWhy(goal: Goal): Goal {
+  return { ...goal, why: goal.why ?? '' };
+}
+
 function isGoal(value: unknown) {
   return (
     isRecord(value) &&
     typeof value['id'] === 'string' &&
     typeof value['title'] === 'string' &&
+    (value['why'] === undefined || typeof value['why'] === 'string') &&
     isStringList(value['lines'])
   );
 }

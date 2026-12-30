@@ -27,7 +27,11 @@ import {
 function draft(): Year {
   let year = setSlogan(emptyYear(2027), ' Oser commencer petit ');
   year = addGoal(addGoal(year, 'a'), 'b');
-  return changeGoal(year, 'a', { title: ' Courir ', lines: ['Deux fois par semaine ', '', ' '] });
+  return changeGoal(year, 'a', {
+    title: ' Courir ',
+    why: ' Respirer ',
+    lines: ['Deux fois par semaine ', '', ' '],
+  });
 }
 
 describe('année', () => {
@@ -56,12 +60,31 @@ describe('année', () => {
       format: 1,
       year: 2027,
       slogan: 'Oser commencer petit',
-      goals: [{ id: 'a', title: 'Courir', lines: ['Deux fois par semaine'] }],
+      goals: [{ id: 'a', title: 'Courir', why: 'Respirer', lines: ['Deux fois par semaine'] }],
       frozenOn: '2026-12-31',
       corrections: [],
       resting: [],
       posts: [],
     });
+  });
+
+  it('ouvre une année écrite avant l’arrivée du « pourquoi »', () => {
+    const old = { id: 'a', title: 'Courir', lines: [] };
+    const frozen = { ...emptyYear(2027), slogan: 'Oser', goals: [old], frozenOn: '2026-12-31' };
+    const older = {
+      ...frozen,
+      corrections: [{ id: '1', at: '2027-02-01T10:00:00Z', slogan: 'Oser', goals: [old] }],
+    };
+    const year = parseYear(older);
+    expect(year.goals[0]?.why).toBe('');
+    expect(planOf(year).goals[0]?.why).toBe('');
+    // Ajouter un « pourquoi » est une correction comme une autre.
+    const plan = planOf(year);
+    const goals = plan.goals.map((goal) => ({ ...goal, why: 'Respirer' }));
+    const next = correct(year, plan, { id: '2', at: '2027-03-01T10:00:00Z', slogan: 'Oser', goals });
+    expect(planOf(next).goals[0]?.why).toBe('Respirer');
+    expect(correctionsLeft(next)).toBe(1);
+    expect(() => parseYear({ ...older, goals: [{ ...old, why: 3 }] })).toThrow('invalid');
   });
 
   it('refuse tout changement après le gel', () => {

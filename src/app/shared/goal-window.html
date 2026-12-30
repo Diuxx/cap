@@ -28,16 +28,29 @@
     <input
       #title
       autocomplete="off"
-      placeholder="Apprendre la guitare"
+      placeholder="Ex. : Me mettre au batch cooking"
       [id]="'title-' + goal().id"
       [attr.maxlength]="limits.title"
       [value]="goal().title"
       (input)="changed.emit({ title: title.value })"
     />
-    <label [for]="'lines-' + goal().id">Grandes lignes, une par ligne</label>
+    <label [for]="'why-' + goal().id">Pourquoi c’est important pour moi (facultatif)</label>
+    <textarea
+      #why
+      rows="2"
+      placeholder="Ex. : Dépenser moins et mieux manger en semaine"
+      [id]="'why-' + goal().id"
+      [attr.maxlength]="limits.why"
+      [value]="goal().why"
+      (input)="changed.emit({ why: why.value })"
+    ></textarea>
+    <label [for]="'lines-' + goal().id">Comment je vais avancer</label>
+    <p class="hint" [id]="'help-' + goal().id">2 à 4 actions concrètes, une par ligne.</p>
     <textarea
       #lines
       rows="3"
+      placeholder="Cuisiner 2 heures le dimanche&#10;Trouver 10 recettes simples&#10;Suivre mon budget courses"
+      [attr.aria-describedby]="'help-' + goal().id"
       [id]="'lines-' + goal().id"
       [attr.maxlength]="limits.lines"
       [value]="goal().lines.join('\n')"

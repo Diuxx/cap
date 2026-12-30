@@ -35,10 +35,12 @@ test('garde le brouillon et ne fige pas sur un appui court', async ({ page }) =>
   await openAt(page);
   await writeYear(page);
   await page.reload();
-  await expect(page.getByLabel('Grandes lignes, une par ligne')).toHaveValue(
+  await expect(page.getByLabel('Comment je vais avancer')).toHaveValue(
     'Sortir deux fois par semaine\n\nTrouver un groupe',
   );
+  await expect(page.getByLabel('Pourquoi c’est important')).toHaveValue('Respirer après le travail');
   await review(page);
+  await expect(page.getByText('Respirer après le travail')).toBeVisible();
   await holdButton(page).click({ delay: 300 });
   await page.waitForTimeout(1700);
   await expect(page).toHaveURL('/preparer/relecture');
@@ -118,7 +120,7 @@ test('refuse de changer une année figée dans un autre onglet', async ({ page, 
   await other.goto('/preparer/relecture');
   await freeze(other);
 
-  await page.getByLabel('Grandes lignes, une par ligne').fill('Trop tard');
+  await page.getByLabel('Comment je vais avancer').fill('Trop tard');
   await expect(page).toHaveURL('/fil');
   await expect(page.getByText('déjà été figée dans un autre onglet')).toBeVisible();
   await page.goto('/objectifs');
@@ -175,6 +177,7 @@ test('permet trois corrections après le gel, puis aucune', async ({ page }) => 
     await expect(page.getByRole('button', { name: 'Valider ma correction' })).toBeDisabled();
     await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
     await page.getByLabel('Mon objectif').fill(`Courir ${index + 1}`);
+    await page.getByLabel('Pourquoi c’est important').fill(`Raison ${index + 1}`);
     await page.getByRole('button', { name: 'Valider ma correction' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Corriger' }).click();
     await expect(page.getByRole('heading', { name: `Courir ${index + 1}` })).toBeVisible();
@@ -182,6 +185,7 @@ test('permet trois corrections après le gel, puis aucune', async ({ page }) => 
   await expect(page.getByText('Tes 3 corrections de l’année sont utilisées.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Courir 3' })).toBeVisible();
+  await expect(page.getByText('Raison 3')).toBeVisible();
   await page.goto('/objectifs/corriger');
   await expect(page).toHaveURL('/objectifs');
   await page.goto('/fil');

@@ -6,7 +6,7 @@ const year: Year = {
   format: 1,
   year: 2027,
   slogan: 'Oser',
-  goals: [{ id: 'a', title: 'Courir', lines: [] }],
+  goals: [{ id: 'a', title: 'Courir', why: 'Respirer', lines: [] }],
   frozenOn: '2027-01-01',
   corrections: [],
   resting: [],

@@ -7,7 +7,7 @@ Google Drive synchronization, sharing and phone widgets are not built yet.
 
 ## Features
 
-- Write a slogan and one to five goals with their broad lines; the draft is saved as you type.
+- Write a slogan and one to five goals, why each one matters and how to move toward it; the draft is saved as you type.
 - Review the year, then hold a button to freeze it. Three corrections remain possible.
 - Post what moved, with a photo if you like, in a private feed. Each post climbs a few meters; nothing goes down
   after a pause.

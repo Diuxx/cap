@@ -118,6 +118,10 @@
   padding: 16px 20px 12px;
 }
 
+.goal-window .hint {
+  margin: 0 0 6px;
+}
+
 .nz-form-panel .slogan-field {
   min-height: 0;
   resize: none;
@@ -143,6 +147,12 @@
     margin: 0;
     font-size: 19px;
     line-height: 1.2;
+  }
+
+  .goal-why {
+    margin: 6px 0 0;
+    color: var(--color-text-secondary);
+    white-space: pre-line;
   }
 
   ul {

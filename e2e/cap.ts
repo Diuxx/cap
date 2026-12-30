@@ -14,8 +14,9 @@ export async function writeYear(page: Page) {
   await page.getByLabel('Mon slogan').fill(slogan);
   await page.getByRole('button', { name: 'Choisir mes objectifs' }).click();
   await page.getByLabel('Mon objectif').fill('Courir un semi-marathon');
+  await page.getByLabel('Pourquoi c’est important').fill('Respirer après le travail');
   await page
-    .getByLabel('Grandes lignes, une par ligne')
+    .getByLabel('Comment je vais avancer')
     .fill('Sortir deux fois par semaine\n\nTrouver un groupe');
 }
 

@@ -20,7 +20,9 @@ export class SloganPage {
   /** Un import remplacerait le brouillon : il n'est proposé que s'il n'y a rien à perdre. */
   protected readonly blank = computed(() => {
     const { slogan, goals } = this.year();
-    return !slogan.trim() && goals.every((goal) => !goal.title.trim() && !goal.lines.join('').trim());
+    return (
+      !slogan.trim() && goals.every((goal) => !(goal.title + goal.why + goal.lines.join('')).trim())
+    );
   });
   protected readonly exportTypes = exportTypes;
   protected readonly maxLength = limits.slogan;
