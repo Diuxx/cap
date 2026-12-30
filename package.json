@@ -1,0 +1,36 @@
+{
+  "name": "cap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15 <25"
+  },
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build && node scripts/build-offline.js",
+    "preview": "node scripts/preview.js",
+    "test": "vitest run src",
+    "e2e": "playwright test",
+    "check": "prettier --check . && npm test && npm run build",
+    "sync:design-system": "node scripts/sync-design-system.js"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
+    "@angular/router": "^22.3.3",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
+    "@playwright/test": "^1.66.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

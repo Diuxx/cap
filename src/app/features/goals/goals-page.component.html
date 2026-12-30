@@ -1,0 +1,11 @@
+<div class="page">
+  <p class="field-title">Mon cap {{ year().year }}</p>
+  <h1>{{ year().slogan }}</h1>
+  <div class="vow">
+    <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
+    <p>{{ vow }}</p>
+  </div>
+  @for (goal of year().goals; track goal.id) {
+    <article [capGoal]="goal"></article>
+  }
+</div>

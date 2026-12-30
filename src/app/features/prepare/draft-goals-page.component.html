@@ -1,0 +1,54 @@
+<div class="page">
+  <a class="nz-button nz-button-ghost back" routerLink="/preparer">
+    <svg capIcon="arrow-left"></svg>Slogan
+  </a>
+  <h1>Vers quoi <span class="nowrap">veux-tu</span> avancer ?</h1>
+  <p>De un à cinq objectifs, avec leurs grandes lignes.</p>
+  @for (goal of year().goals; track goal.id) {
+    <section class="nz-panel nz-form-panel field">
+      <div class="field-head">
+        <label [for]="'title-' + goal.id">Objectif {{ $index + 1 }}</label>
+        @if (year().goals.length > 1) {
+          <button
+            class="nz-button nz-button-ghost nz-icon-button"
+            type="button"
+            [attr.aria-label]="'Retirer l’objectif ' + ($index + 1)"
+            (click)="remove(goal.id)"
+          >
+            <svg capIcon="trash-2"></svg>
+          </button>
+        }
+      </div>
+      <input
+        #title
+        autocomplete="off"
+        placeholder="Apprendre la guitare"
+        [id]="'title-' + goal.id"
+        [attr.maxlength]="limits.title"
+        [value]="goal.title"
+        (input)="rename(goal.id, title.value)"
+      />
+      <label [for]="'lines-' + goal.id">Grandes lignes, une par ligne</label>
+      <textarea
+        #lines
+        rows="3"
+        [id]="'lines-' + goal.id"
+        [attr.maxlength]="limits.lines"
+        [value]="goal.lines.join('\n')"
+        (input)="writeLines(goal.id, lines.value)"
+      ></textarea>
+    </section>
+  }
+  @if (year().goals.length < limits.goals) {
+    <button class="nz-button nz-button-secondary" type="button" (click)="add()">
+      <svg capIcon="plus"></svg>Ajouter un objectif
+    </button>
+  }
+  @if (ready()) {
+    <a class="nz-button nz-button-primary nz-control-lg" routerLink="/preparer/relecture">
+      Relire avant de figer
+    </a>
+  } @else {
+    <p class="hint">Un slogan et un objectif nommé suffisent pour continuer.</p>
+  }
+</div>

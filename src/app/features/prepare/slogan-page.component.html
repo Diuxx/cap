@@ -1,0 +1,27 @@
+<form class="page" (submit)="next($event)">
+  <h1>Quel est ton slogan pour {{ year().year }} ?</h1>
+  <p>Une phrase courte à relire les jours sans élan.</p>
+  <div class="nz-form-panel field">
+    <label for="slogan">Mon slogan</label>
+    <input
+      #slogan
+      id="slogan"
+      autocomplete="off"
+      enterkeyhint="next"
+      [attr.maxlength]="maxLength"
+      [value]="year().slogan"
+      (input)="write(slogan.value)"
+    />
+  </div>
+  <div>
+    <p class="field-title" id="ideas">Pour démarrer</p>
+    <div class="nz-chip-list" role="group" aria-labelledby="ideas">
+      @for (idea of ideas; track idea) {
+        <button class="nz-chip" type="button" (click)="write(idea)">{{ idea }}</button>
+      }
+    </div>
+  </div>
+  <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="missing()">
+    Choisir mes objectifs
+  </button>
+</form>

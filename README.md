@@ -1,0 +1,34 @@
+# Cap
+
+Cap helps you choose a slogan and a few goals for the year, then move toward them.
+It is an installable web app. "Cap" is a working name.
+
+This is the first building block: preparing and freezing a year. The feed, Google Drive
+synchronization, sharing and phone widgets are not built yet.
+
+## Features
+
+- Write a slogan and one to five goals with their broad lines; the draft is saved as you type.
+- Review the year, then hold a button to freeze it for good.
+- Install it as an app and use it offline.
+- Light and dark themes from the Nicolabz design system.
+
+## Quick start
+
+Requires Node.js 24.15 or later in the 24.x line.
+
+```bash
+npm ci
+npm start
+```
+
+Open [http://localhost:4200](http://localhost:4200).
+
+## Deployment
+
+`ops/deploy.sh` builds and publishes the static site on a server with Nginx. See the
+[deployment instructions](docs/USAGE.md#deployment).
+
+## Documentation
+
+See the [usage guide](docs/USAGE.md).

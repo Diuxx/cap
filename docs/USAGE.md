@@ -1,0 +1,78 @@
+# Usage
+
+## Setup
+
+Use Node.js 24.15 or later in the 24.x line, then run `npm ci`.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Development server on [http://localhost:4200](http://localhost:4200) |
+| `npm test` | Unit tests |
+| `npm run build` | Production build in `dist/browser/`, with its service worker |
+| `npm run preview` | Serve that build on [http://localhost:4180](http://localhost:4180) with the target Content Security Policy |
+| `npm run e2e` | Browser tests on the production build; run `npm run build` first |
+| `npm run check` | Formatting, unit tests and build |
+
+The browser tests need Chromium: run `npx playwright install chromium` once, or set
+`CHROMIUM_PATH` to an installed Chrome or Chromium.
+
+## Data
+
+A year is stored in this browser's IndexedDB, separately for each address and port. There is no copy elsewhere
+yet: clearing the site data permanently deletes it. When a year is frozen, Cap asks the browser to keep its
+data; the browser may refuse.
+
+There is no way to unfreeze a year. To start again during development, clear the site data.
+
+## Install and update
+
+Use the browser menu. After
+the first visit the application opens offline. The development server has no service worker: use
+`npm run build` and `npm run preview` to try it.
+
+When a new version is ready, Cap shows a banner and waits for **Recharger**.
+
+Pages are served with the headers they had when cached: a change to the Content Security Policy alone
+reaches installed devices only with the next version whose files differ.
+
+## Deployment
+
+These scripts come from Vault and have not been run for Cap yet.
+
+The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 24.15 or later in the 24.x line.
+Cap itself is static files: nothing runs after the deployment.
+
+The default address, `cap.nicolabz.dev`, is provisional. Before the first deployment, point its DNS record to the
+server, with ports 80 and 443 open. Then, from a clone of the repository on the server:
+
+```bash
+bash ops/deploy.sh --ssl --email=you@example.org
+bash ops/check.sh
+```
+
+| Command | Purpose |
+| --- | --- |
+| `bash ops/deploy.sh` | Test, build and publish a new release; no `sudo` after the first run |
+| `bash ops/deploy.sh --nginx` | Also reinstall the security headers after a change in `ops/nginx/` |
+| `bash ops/deploy.sh --rollback` | Return to the previous release |
+| `bash ops/check.sh` | Check pages, headers and HTTPS, without changing anything |
+
+Pass `--domain=` to `deploy.sh`, or an address to `check.sh`, for another domain. Releases are in
+`/var/www/cap/releases`; the last five are kept. A failed build or test leaves the site unchanged, and an
+Nginx configuration that fails its test is restored. Once Certbot has added HTTPS, the script keeps
+`/etc/nginx/sites-available/cap` and replaces only `/etc/nginx/snippets/cap-headers.conf`.
+
+A rollback changes only the application. Years stay on the devices.
+
+## Update the design system
+
+With `nicolabz-design-system` cloned next to this repository:
+
+```bash
+npm run sync:design-system
+```
+
+Pass another path after `--` if needed. The script refuses uncommitted changes in the
+design system's `src/` and writes the source commit at the top of each CSS and JavaScript file.
