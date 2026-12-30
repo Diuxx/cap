@@ -1,4 +1,4 @@
-import { isLocalDate } from './local-date';
+import { isLocalDate, toLocalDate } from './local-date';
 
 export const limits = {
   goals: 5,
@@ -7,6 +7,7 @@ export const limits = {
   why: 300,
   lines: 1000,
   post: 500,
+  /** À partir du 1er janvier. Avant, elles sont libres. */
   corrections: 3,
 } as const;
 const format = 1;
@@ -42,6 +43,13 @@ export interface Post {
   readonly kept: boolean;
 }
 
+/** Objectif accompli avant la fin de l'année, avec le jalon posté à cette occasion. */
+export interface Completion {
+  readonly goalId: string;
+  readonly date: string;
+  readonly postId: string;
+}
+
 /** Le slogan et les objectifs : ce que le gel fixe. */
 export interface Plan {
   readonly slogan: string;
@@ -67,6 +75,8 @@ export interface Year extends Plan {
   readonly corrections: readonly Correction[];
   /** Objectifs au repos : à part, car les objectifs eux-mêmes sont figés. */
   readonly resting: readonly string[];
+  /** Objectifs accomplis, à part pour la même raison. Un objectif accompli n'est jamais au repos. */
+  readonly done: readonly Completion[];
   readonly posts: readonly Post[];
 }
 
@@ -96,6 +106,7 @@ export function emptyYear(year: number): Year {
     frozenOn: null,
     corrections: [],
     resting: [],
+    done: [],
     posts: [],
   };
 }
@@ -165,9 +176,16 @@ export function planOf(year: Year): Plan {
   return { slogan, goals };
 }
 
+/** Avant le 1er janvier, on peut corriger librement : l'année n'a pas commencé. */
+export function isBeforeYear(year: Year, date: string) {
+  return date < `${year.year}-01-01`;
+}
+
+/** Corrections restantes pour l'année. Celles d'avant le 1er janvier ne comptent pas. */
 export function correctionsLeft(year: Year) {
+  const counted = year.corrections.filter((correction) => !isFree(year, correction));
   // Deux appareils hors ligne peuvent dépasser la limite ensemble : il n'en reste alors aucune.
-  return Math.max(0, limits.corrections - year.corrections.length);
+  return Math.max(0, limits.corrections - counted.length);
 }
 
 export function isSamePlan(a: Plan, b: Plan) {
@@ -184,7 +202,7 @@ export function correct(year: Year, previous: Plan, correction: Correction): Yea
   requireFrozen(year);
   const current = planOf(year);
   if (!isSamePlan(current, previous)) throw new YearError('changed-elsewhere');
-  if (!correctionsLeft(year)) throw new YearError('no-corrections');
+  if (!isFree(year, correction) && !correctionsLeft(year)) throw new YearError('no-corrections');
   const next = tidy(correction);
   const ids = (plan: Plan) => plan.goals.map((goal) => goal.id).join();
   if (!next.slogan || ids(next) !== ids(current)) throw new YearError('incomplete');
@@ -223,9 +241,39 @@ export function removePost(year: Year, id: string): Year {
   return { ...year, posts: year.posts.filter((post) => post.id !== id) };
 }
 
+/** Objectifs en cours : ni accomplis, ni au repos. */
+export function activeGoals(year: Year) {
+  const isDone = (id: string) => year.done.some(({ goalId }) => goalId === id);
+  return planOf(year).goals.filter(({ id }) => !year.resting.includes(id) && !isDone(id));
+}
+
+/** Marque l'objectif du post comme accompli et ajoute ce post, le jalon final. */
+export function complete(year: Year, post: Post): Year {
+  const { goalId, date, id: postId } = post;
+  // Déjà accompli dans un autre onglet : un second jalon compterait deux fois.
+  if (year.done.some((completion) => completion.goalId === goalId)) return year;
+  return {
+    ...addPost(year, post),
+    resting: year.resting.filter((id) => id !== goalId),
+    done: [...year.done, { goalId, date, postId }],
+  };
+}
+
+/** Annule un objectif accompli. Le jalon final part avec. */
+export function reopen(year: Year, goalId: string): Year {
+  requireFrozen(year);
+  const completion = year.done.find((item) => item.goalId === goalId);
+  if (!completion) return year;
+  return {
+    ...removePost(year, completion.postId),
+    done: year.done.filter((item) => item !== completion),
+  };
+}
+
 /** Met un objectif au repos ou le reprend. Ce qui a été monté reste acquis. */
 export function setResting(year: Year, goalId: string, resting: boolean): Year {
   requireFrozen(year);
+  if (year.done.some((completion) => completion.goalId === goalId)) return year;
   const others = year.resting.filter((id) => id !== goalId);
   return { ...year, resting: resting ? [...others, goalId] : others };
 }
@@ -238,13 +286,19 @@ export function restore(stored: Year, exported: Year): Year {
   requireFrozen(exported);
   if (!stored.frozenOn) return exported;
   if (stored.year !== exported.year || !isSamePlan(stored, exported)) throw new YearError('other-year');
-  const known = new Set(stored.posts.map((post) => post.id));
+  const isDone = (id: string) => stored.done.some(({ goalId }) => goalId === id);
+  const done = [...stored.done, ...exported.done.filter(({ goalId }) => !isDone(goalId))];
+  // Accompli des deux côtés : le jalon final de cet appareil suffit.
+  const extra = exported.done.filter(({ goalId }) => isDone(goalId)).map(({ postId }) => postId);
+  const known = new Set([...stored.posts.map((post) => post.id), ...extra]);
   const corrections = [...stored.corrections, ...exported.corrections]
     .filter(({ id }, index, all) => all.findIndex((other) => other.id === id) === index)
     .sort((a, b) => a.at.localeCompare(b.at));
   return {
     ...stored,
     corrections,
+    resting: stored.resting.filter((id) => !done.some(({ goalId }) => goalId === id)),
+    done,
     posts: [...stored.posts, ...exported.posts.filter((post) => !known.has(post.id))],
   };
 }
@@ -252,8 +306,9 @@ export function restore(stored: Year, exported: Year): Year {
 /** Vérifie une année lue sur l'appareil ou dans un export. Une donnée inconnue est refusée, jamais corrigée. */
 export function parseYear(value: unknown): Year {
   if (!isRecord(value) || value['format'] !== format) throw new YearError('invalid');
-  // Une année préparée avant l'arrivée du fil n'a ni posts, ni repos, ni corrections.
-  const { year, slogan, goals, frozenOn, corrections = [], resting = [], posts = [] } = value;
+  // Une année préparée avant l'arrivée du fil n'a ni posts, ni repos, ni corrections, ni objectifs accomplis.
+  const { year, slogan, goals, frozenOn } = value;
+  const { corrections = [], resting = [], done = [], posts = [] } = value;
   const valid =
     Number.isInteger(year) &&
     typeof slogan === 'string' &&
@@ -263,6 +318,9 @@ export function parseYear(value: unknown): Year {
     Array.isArray(corrections) &&
     corrections.every(isCorrection) &&
     isStringList(resting) &&
+    Array.isArray(done) &&
+    done.every(isCompletion) &&
+    new Set(done.map(({ goalId }) => goalId)).size === done.length &&
     Array.isArray(posts) &&
     posts.every(isPost) &&
     new Set(posts.map((post) => post.id)).size === posts.length;
@@ -275,8 +333,13 @@ export function parseYear(value: unknown): Year {
       goals: correction.goals.map(withWhy),
     })),
     resting,
+    done,
     posts,
   } as unknown as Year;
+}
+
+function isFree(year: Year, { at }: Correction) {
+  return isBeforeYear(year, toLocalDate(new Date(at)));
 }
 
 function requireDraft(year: Year) {
@@ -312,9 +375,19 @@ function isCorrection(value: unknown) {
     isRecord(value) &&
     typeof value['id'] === 'string' &&
     typeof value['at'] === 'string' &&
+    !Number.isNaN(Date.parse(value['at'])) &&
     typeof value['slogan'] === 'string' &&
     Array.isArray(value['goals']) &&
     value['goals'].every(isGoal)
+  );
+}
+
+function isCompletion(value: unknown): value is Completion {
+  return (
+    isRecord(value) &&
+    typeof value['goalId'] === 'string' &&
+    isLocalDate(value['date']) &&
+    typeof value['postId'] === 'string'
   );
 }
 

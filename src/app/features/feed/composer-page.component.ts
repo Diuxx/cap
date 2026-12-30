@@ -8,19 +8,19 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Notifications } from '../../core/notifications';
 import { reducePhoto } from '../../core/photo';
 import { PostContent, PostDraft } from '../../core/post-draft';
 import { YearStore } from '../../core/year-store';
 import { altitudeOf, lastLandmark } from '../../domain/climb';
 import { toLocalDate } from '../../domain/local-date';
-import { addPost, changePost, Kind, kinds, limits, postDates } from '../../domain/year';
+import { activeGoals, addPost, changePost, Kind, kinds, limits, postDates } from '../../domain/year';
 import { FilePicker } from '../../shared/file-picker';
 
 @Component({
   selector: 'cap-composer-page',
-  imports: [FilePicker],
+  imports: [RouterLink, FilePicker],
   templateUrl: './composer-page.component.html',
 })
 export class ComposerPage implements OnDestroy {
@@ -32,7 +32,6 @@ export class ComposerPage implements OnDestroy {
   private readonly draft = inject(PostDraft);
   private readonly today = toLocalDate(new Date());
 
-  protected readonly goals = this.store.plan().goals;
   protected readonly kinds = Object.entries(kinds).map(([id, kind]) => ({ id: id as Kind, ...kind }));
   protected readonly maxLength = limits.post;
   protected readonly dates = postDates(this.store.year(), this.today);
@@ -42,13 +41,28 @@ export class ComposerPage implements OnDestroy {
   private readonly edited = computed(() =>
     this.store.year().posts.find((post) => post.id === this.id()),
   );
+  /** Les objectifs en cours. Un post déjà écrit garde aussi le sien ; un jalon final n'en change pas. */
+  protected readonly goals = computed(() => {
+    const year = this.store.year();
+    const post = this.edited();
+    const isFinal = year.done.some(({ postId }) => postId === post?.id);
+    const active = isFinal ? [] : activeGoals(year);
+    return this.store
+      .plan()
+      .goals.filter(({ id }) => id === post?.goalId || active.some((goal) => goal.id === id));
+  });
   private readonly storedPhoto = resource({
     params: () => this.edited()?.photoId ?? undefined,
     loader: ({ params }) => this.store.readPhoto(params),
   });
   protected readonly content = linkedSignal<PostContent>(() => {
     const post = this.edited();
-    if (!post) return this.draft.content ?? this.blank();
+    if (!post) {
+      const draft = this.draft.content ?? this.blank();
+      // L'objectif du post commencé a pu être accompli ou mis au repos entre-temps.
+      const known = this.goals().some(({ id }) => id === draft.goalId);
+      return known ? draft : { ...draft, goalId: this.goals()[0]?.id ?? '' };
+    }
     return { goalId: post.goalId, kind: post.kind, date: post.date, text: post.text, photo: null };
   });
   /** Pour un post modifié : la photo enregistrée a été retirée ou remplacée. */
@@ -140,8 +154,7 @@ export class ComposerPage implements OnDestroy {
   }
 
   private blank(): PostContent {
-    const { goals, resting } = this.store.year();
-    const goal = goals.find(({ id }) => !resting.includes(id)) ?? goals[0];
-    return { goalId: goal.id, kind: 'small', date: this.dates.max, text: '', photo: null };
+    const goalId = this.goals()[0]?.id ?? '';
+    return { goalId, kind: 'small', date: this.dates.max, text: '', photo: null };
   }
 }

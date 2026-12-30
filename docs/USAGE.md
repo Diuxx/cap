@@ -31,13 +31,17 @@ a year whose slogan or goals differ. The first screen of a blank device can also
 Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
 feed can no longer be opened: export it before December 31.
 
-A frozen year accepts three corrections of its slogan and the texts of its goals, from the goals screen. Leaving without
+Until December 31, a frozen year can be corrected freely. From January 1, it accepts three corrections of its slogan and the texts of its goals, from the goals screen. Leaving without
 confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
 
 A slogan holds up to 140 characters. Behind it, the feed draws the year as a pixel art ridge with one peak per month.
 The large dot is today and the small crosses are posts, limited to the selected goal. Peak heights measure nothing.
 When the app opens, the dot walks the ridge up to today and the clouds drift, unless the device asks for reduced motion.
 Selecting a goal also shows its details in a folded panel.
+
+A goal can be marked as done from the goals screen, with a few last words. This posts a final 150 m milestone and uses no
+correction. Goals that are done or resting leave the feed filters and the post screen; their posts and meters stay, and
+their card still opens their history. Reopening a goal removes its final milestone.
 
 ## Install and update
 

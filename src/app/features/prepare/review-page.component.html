@@ -8,7 +8,13 @@
   }
   <div class="vow">
     <p>{{ vow }}</p>
-    <small>Après le gel, tu auras droit à 3 corrections dans l’année, pas une de plus.</small>
+    @if (free()) {
+      <small>
+        Après le gel, tu pourras corriger librement jusqu’au 31 décembre, puis 3 fois dans l’année.
+      </small>
+    } @else {
+      <small>Après le gel, tu auras droit à 3 corrections dans l’année, pas une de plus.</small>
+    }
   </div>
   <button capHold (held)="freeze()"></button>
 </div>

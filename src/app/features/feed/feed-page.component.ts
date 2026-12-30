@@ -4,6 +4,7 @@ import { YearStore } from '../../core/year-store';
 import { altitudeOf, findMemory, newestFirst, nextLandmark, yearShare } from '../../domain/climb';
 import { formatLocalDate, toLocalDate } from '../../domain/local-date';
 import { GoalDetails } from '../../shared/goal-details';
+import { activeGoals } from '../../domain/year';
 import { Icon } from '../../shared/icon';
 import { ChipScroller } from './chip-scroller';
 import { Climb } from './climb';
@@ -30,6 +31,17 @@ export class FeedPage {
   protected readonly selected = computed(() =>
     this.plan().goals.filter((goal) => goal.id === this.objectif()),
   );
+  /** Les objectifs en cours, et celui qu'on relit depuis sa carte même s'il ne l'est plus. */
+  protected readonly filters = computed(() => {
+    const active = activeGoals(this.year());
+    return this.plan().goals.filter(
+      (goal) => goal.id === this.objectif() || active.some(({ id }) => id === goal.id),
+    );
+  });
+  protected readonly canPost = computed(() => {
+    const active = activeGoals(this.year());
+    return this.objectif() ? active.some(({ id }) => id === this.objectif()) : active.length > 0;
+  });
   protected readonly posts = computed(() => {
     const goalId = this.objectif();
     return newestFirst(this.year().posts).filter((post) => !goalId || post.goalId === goalId);

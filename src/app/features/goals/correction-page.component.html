@@ -4,12 +4,16 @@
   </a>
   <h1>Corriger mon cap</h1>
   <p>
-    @if (left() > 1) {
+    @if (free()) {
+      Tu peux corriger librement jusqu’au 31 décembre. Ensuite, tu auras 3 corrections pour l’année.
+    } @else if (left() > 1) {
       Il te reste {{ left() }} corrections cette année.
     } @else {
       C’est ta dernière correction de l’année.
     }
-    Tu peux tout reprendre en une seule fois.
+    @if (!free()) {
+      Tu peux tout reprendre en une seule fois.
+    }
   </p>
   <div class="nz-form-panel field">
     <label for="slogan">Mon slogan</label>

@@ -6,7 +6,7 @@
   Guards in `core/year.guards.ts` load the year and choose between draft and frozen screens.
 - `domain/year.ts` holds the model and its rules. Every edit refuses a frozen year. `freeze` compares the
   stored year with the one reviewed on screen, so another tab cannot slip in a change.
-- Posts and resting goals sit beside the frozen goals in the year. `domain/climb.ts` turns posts into altitude,
+- Posts, resting goals and completed goals (`done`, each linked to its final post) sit beside the frozen goals in the year. `domain/climb.ts` turns posts into altitude,
   landmarks, weeks and positions in the year, which `features/feed/landscape.ts` places on the feed drawing. `domain/year-export.ts` checks an export before anything is written.
 - A correction stores a full new plan beside the original one; `planOf` returns the latest. Keeping each one lets
   two devices merge theirs. Read the current texts from `YearStore.plan`, not from `year`.

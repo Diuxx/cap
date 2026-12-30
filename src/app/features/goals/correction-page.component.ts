@@ -1,11 +1,13 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { toLocalDate } from '../../domain/local-date';
 import { Notifications } from '../../core/notifications';
 import { YearStore } from '../../core/year-store';
 import {
   correct,
   correctionsLeft,
   Goal,
+  isBeforeYear,
   isSamePlan,
   limits,
   Plan,
@@ -27,6 +29,7 @@ export class CorrectionPage {
   /** Rien n'est enregistré avant la confirmation : quitter l'écran ne coûte aucune correction. */
   protected readonly plan = linkedSignal<Plan>(() => this.store.plan());
   protected readonly left = computed(() => correctionsLeft(this.store.year()));
+  protected readonly free = signal(this.isFree());
   protected readonly maxLength = limits.slogan;
   protected readonly opened = signal<string | null>(null);
   protected readonly confirming = signal(false);
@@ -49,7 +52,15 @@ export class CorrectionPage {
 
   protected askConfirmation(event: Event) {
     event.preventDefault();
-    if (this.ready()) this.confirming.set(true);
+    if (!this.ready()) return;
+    // L'écran a pu rester ouvert pendant le passage à la nouvelle année.
+    this.free.set(this.isFree());
+    if (this.free()) void this.confirm();
+    else this.confirming.set(true);
+  }
+
+  private isFree() {
+    return isBeforeYear(this.store.year(), toLocalDate(new Date()));
   }
 
   protected async confirm() {

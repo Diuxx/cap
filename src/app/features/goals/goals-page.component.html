@@ -1,11 +1,25 @@
 <div class="page">
   <h1>Mes objectifs {{ year().year }}</h1>
   <div class="vow">
-    <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
+    <div class="vow-head">
+      <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
+      @if (free()) {
+        <a routerLink="/objectifs/corriger">Corrections libres jusqu’au 31 décembre</a>
+      } @else if (left()) {
+        <a routerLink="/objectifs/corriger">
+          {{ left() > 1 ? left() + ' corrections possibles' : '1 correction possible' }}
+        </a>
+      } @else {
+        <small>Plus de correction possible</small>
+      }
+    </div>
     <p>« {{ plan().slogan }} »</p>
   </div>
   @for (item of goals(); track item.goal.id) {
     <article [capGoal]="item.goal" [class.resting]="item.resting">
+      @if (item.doneOn) {
+        <p class="done-on"><svg capIcon="circle-check"></svg>Accompli le {{ item.doneOn }}</p>
+      }
       <p class="hint">
         @if (item.resting) {
           Au repos. Tout ce que tu as monté reste acquis.
@@ -21,22 +35,52 @@
         >
           <svg capIcon="message-square"></svg>Voir le fil
         </a>
-        <button
-          class="nz-button nz-button-ghost"
-          type="button"
-          (click)="setResting(item.goal.id, !item.resting)"
-        >
-          <svg [capIcon]="item.resting ? 'play' : 'pause'"></svg>
-          {{ item.resting ? 'Reprendre' : 'Laisser reposer' }}
-        </button>
+        @if (item.doneOn) {
+          <button class="nz-button nz-button-ghost" type="button" (click)="reopening.set(item.goal)">
+            <svg capIcon="rotate-ccw"></svg>Rouvrir
+          </button>
+        } @else {
+          <button
+            class="nz-button nz-button-ghost"
+            type="button"
+            (click)="setResting(item.goal.id, !item.resting)"
+          >
+            <svg [capIcon]="item.resting ? 'play' : 'pause'"></svg>
+            {{ item.resting ? 'Reprendre' : 'Laisser reposer' }}
+          </button>
+          <button class="nz-button nz-button-ghost" type="button" (click)="completing.set(item.goal)">
+            <svg capIcon="circle-check"></svg>Accompli
+          </button>
+        }
       </footer>
     </article>
   }
   @if (left()) {
     <a class="nz-button nz-button-secondary" routerLink="/objectifs/corriger">
-      <svg capIcon="pencil"></svg>Corriger ({{ left() }} {{ left() > 1 ? 'restantes' : 'restante' }})
+      <svg capIcon="pencil"></svg>Corriger
+      @if (!free()) {
+        ({{ left() }} {{ left() > 1 ? 'restantes' : 'restante' }})
+      }
     </a>
   } @else {
     <p class="hint">Tes 3 corrections de l’année sont utilisées.</p>
   }
 </div>
+@if (completing(); as goal) {
+  <cap-complete-dialog
+    [goal]="goal"
+    (confirmed)="complete(goal, $event)"
+    (closed)="completing.set(null)"
+  />
+}
+@if (reopening(); as goal) {
+  <cap-dialog title="Rouvrir cet objectif ?" (closed)="reopening.set(null)">
+    <p>« {{ goal.title }} » reviendra dans le fil. Son jalon final et ses 150 m seront retirés.</p>
+    <div class="nz-dialog-actions">
+      <button class="nz-button nz-button-secondary" type="button" (click)="reopening.set(null)">
+        Annuler
+      </button>
+      <button class="nz-button nz-button-primary" type="button" (click)="reopen(goal)">Rouvrir</button>
+    </div>
+  </cap-dialog>
+}

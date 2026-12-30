@@ -10,6 +10,7 @@ const year: Year = {
   frozenOn: '2027-01-01',
   corrections: [],
   resting: [],
+  done: [],
   posts: [
     { id: '1', goalId: 'a', kind: 'step', date: '2027-02-07', text: '5 km', photoId: 'p', kept: false },
   ],

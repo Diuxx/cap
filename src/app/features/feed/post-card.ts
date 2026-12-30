@@ -19,6 +19,10 @@ export class PostCard {
   private readonly store = inject(YearStore);
   private readonly notifications = inject(Notifications);
   protected readonly kind = computed(() => kinds[this.post().kind]);
+  /** Jalon posté en accomplissant l'objectif. */
+  protected readonly final = computed(() =>
+    this.store.year().done.some(({ postId }) => postId === this.post().id),
+  );
   protected readonly date = computed(() => formatRecentDate(this.post().date, toLocalDate(new Date())));
   protected readonly goal = computed(
     () => this.store.plan().goals.find((goal) => goal.id === this.post().goalId)?.title,

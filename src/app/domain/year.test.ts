@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { formatLocalDate, formatRecentDate, isLocalDate, toLocalDate } from './local-date';
 import {
+  activeGoals,
   addGoal,
   addPost,
   changeGoal,
   changePost,
+  complete,
   correct,
   correctionsLeft,
   emptyYear,
@@ -18,6 +20,7 @@ import {
   postDates,
   removeGoal,
   removePost,
+  reopen,
   restore,
   setResting,
   setSlogan,
@@ -64,6 +67,7 @@ describe('année', () => {
       frozenOn: '2026-12-31',
       corrections: [],
       resting: [],
+      done: [],
       posts: [],
     });
   });
@@ -145,6 +149,34 @@ describe('fil', () => {
     expect(setResting(resting, 'a', false).resting).toEqual([]);
   });
 
+  it('accomplit un objectif puis le rouvre', () => {
+    const last = post('fin', { kind: 'milestone' });
+    const done = complete(setResting(frozen, 'a', true), last);
+    expect(done.done).toEqual([{ goalId: 'a', date: last.date, postId: 'fin' }]);
+    expect(done.resting).toEqual([]);
+    expect(done.posts).toEqual([last]);
+    expect(activeGoals(frozen).map(({ id }) => id)).toEqual(['a']);
+    expect(activeGoals(done)).toEqual([]);
+    expect(complete(done, post('encore'))).toBe(done);
+    expect(setResting(done, 'a', true)).toBe(done);
+    expect(correctionsLeft(done)).toBe(3);
+    expect(reopen(done, 'a')).toEqual(frozen);
+    // Le jalon final a pu être supprimé du fil.
+    expect(reopen(removePost(done, 'fin'), 'a')).toEqual(frozen);
+    expect(() => complete(draft(), last)).toThrow('not-frozen');
+  });
+
+  it('garde un seul jalon final après un import', () => {
+    const here = complete(frozen, post('ici'));
+    const there = complete(frozen, post('ailleurs'));
+    expect(restore(here, there)).toEqual(here);
+    expect(restore(setResting(frozen, 'a', true), there)).toEqual(there);
+    expect(parseYear(structuredClone(here))).toEqual(here);
+    const twice = [...here.done, ...here.done];
+    expect(() => parseYear({ ...here, done: twice })).toThrow('invalid');
+    expect(() => parseYear({ ...here, done: [{ goalId: 'a' }] })).toThrow('invalid');
+  });
+
   it('borne la date d’un post', () => {
     expect(postDates(frozen, '2026-12-31')).toEqual({ min: '2026-12-31', max: '2026-12-31' });
     expect(postDates(frozen, '2027-06-18')).toEqual({ min: '2026-12-31', max: '2027-06-18' });
@@ -166,7 +198,7 @@ describe('fil', () => {
   it('vérifie les posts lus et accepte une année d’avant le fil', () => {
     const year = addPost(frozen, post('1'));
     expect(parseYear(structuredClone(year))).toEqual(year);
-    const { posts, resting, corrections, ...older } = frozen;
+    const { posts, resting, done, corrections, ...older } = frozen;
     expect(parseYear(older)).toEqual(frozen);
     for (const invalid of [{ kind: 'toString' }, { date: '2027-13-01' }, { photoId: 3 }]) {
       expect(() => parseYear({ ...year, posts: [{ ...post('1'), ...invalid }] })).toThrow('invalid');
@@ -190,6 +222,19 @@ describe('corrections', () => {
     expect(year.slogan).toBe(frozen.slogan);
     expect(correctionsLeft(year)).toBe(0);
     expect(() => apply(year, '4', 'Slogan 4')).toThrow('no-corrections');
+  });
+
+  it('ne compte pas celles d’avant le 1er janvier, à l’heure de l’appareil', () => {
+    const at = (year: Year, date: Date, slogan: string) =>
+      correct(year, planOf(year), {
+        ...{ id: slogan, at: date.toISOString(), slogan, goals: frozen.goals },
+      });
+    let year = frozen;
+    for (let i = 0; i < 5; i++) year = at(year, new Date(2026, 11, 31, 23, 50 + i), `Libre ${i}`);
+    expect(correctionsLeft(year)).toBe(3);
+    for (let i = 0; i < 3; i++) year = at(year, new Date(2027, 0, 1, 0, i), `Compté ${i}`);
+    expect(correctionsLeft(year)).toBe(0);
+    expect(() => at(year, new Date(2027, 0, 2), 'Trop')).toThrow('no-corrections');
   });
 
   it('ne compte pas une correction sans changement', () => {

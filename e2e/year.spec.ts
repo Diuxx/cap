@@ -225,3 +225,24 @@ test('accepte un slogan de 140 caractères et l’affiche en entier au gel', asy
   const folder = process.env['SCREENSHOTS'];
   if (folder) await page.screenshot({ path: `${folder}/long-fige.png`, fullPage: true });
 });
+
+test('laisse corriger librement avant le 1er janvier', async ({ page }) => {
+  await openFrozen(page);
+  await openAt(page, '2026-12-31T23:50:00');
+  await page.goto('/objectifs');
+  const link = page.getByRole('link', { name: 'Corrections libres jusqu’au 31 décembre' });
+  for (let i = 1; i <= 4; i++) {
+    await link.click();
+    await page.getByLabel('Mon slogan').fill(`Essai ${i}`);
+    await page.getByRole('button', { name: 'Valider ma correction' }).click();
+    await expect(page.getByText(`« Essai ${i} »`)).toBeVisible();
+  }
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.screenshot({ path: `${folder}/corrections-libres.png` });
+  }
+  await openAt(page, '2027-01-01T00:05:00');
+  await page.goto('/objectifs');
+  await expect(page.getByRole('link', { name: '3 corrections possibles' })).toBeVisible();
+});

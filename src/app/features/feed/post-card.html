@@ -2,7 +2,7 @@
   <span [capGoalBadge]="post().goalId"></span>
   <div>
     <h2>{{ goal() }}</h2>
-    <p class="hint">{{ kind().label }}, {{ date() }}</p>
+    <p class="hint">{{ final() ? 'Objectif accompli' : kind().label }}, {{ date() }}</p>
   </div>
   <strong>+{{ kind().meters }} m</strong>
 </header>

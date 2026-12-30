@@ -22,7 +22,7 @@
     <button class="nz-chip" type="button" [attr.aria-pressed]="!objectif()" (click)="filter(null)">
       Tout
     </button>
-    @for (goal of plan().goals; track goal.id) {
+    @for (goal of filters(); track goal.id) {
       <button
         class="nz-chip"
         type="button"
@@ -62,8 +62,13 @@
   } @empty {
     <section class="nz-panel empty">
       <h2>Rien encore, et c’est normal</h2>
-      <p>Un petit pas vaut déjà 20 m. Même « j’y ai repensé » compte.</p>
-      <a class="nz-button nz-button-primary" routerLink="/poster">Poster un premier pas</a>
+      @if (canPost()) {
+        <p>Un petit pas vaut déjà 20 m. Même « j’y ai repensé » compte.</p>
+        <a class="nz-button nz-button-primary" routerLink="/poster">Poster un premier pas</a>
+      } @else {
+        <p>Reprends un objectif pour poster une avancée.</p>
+        <a class="nz-button nz-button-primary" routerLink="/objectifs">Voir mes objectifs</a>
+      }
     </section>
   }
 </div>

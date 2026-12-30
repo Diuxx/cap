@@ -177,6 +177,10 @@ test('laisse reposer un objectif sans rien perdre', async ({ page }) => {
   await expect(goal).toContainText('Au repos');
   await page.reload();
   await expect(goal).toContainText('Au repos. Tout ce que tu as monté reste acquis. 20 m en 1 post');
+  await page.goto('/fil');
+  await expect(card(page, 'Trois kilomètres')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Courir un semi-marathon' })).toBeHidden();
+  await page.goto('/objectifs');
   await goal.getByRole('button', { name: 'Reprendre' }).click();
   await expect(goal).not.toContainText('Au repos');
   await goal.getByRole('link', { name: 'Voir le fil' }).click();
@@ -392,4 +396,54 @@ test.describe('au doigt', () => {
       'true',
     );
   });
+});
+
+test('accomplit un objectif, le retire du fil puis le rouvre', async ({ page }) => {
+  await openFrozen(page);
+  await post(page, { text: 'Trois kilomètres' });
+  const menu = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
+  await menu('Objectifs');
+  await expect(page.getByRole('link', { name: '3 corrections possibles' })).toBeVisible();
+  const goal = card(page, 'Courir un semi-marathon');
+  await goal.getByRole('button', { name: 'Accompli' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(goal).not.toContainText('Accompli le');
+  await goal.getByRole('button', { name: 'Accompli' }).click();
+  await page.getByLabel('Un mot de la fin').fill('Ligne d’arrivée passée');
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) await page.screenshot({ path: `${folder}/accompli-dialogue.png` });
+  await page.getByRole('button', { name: 'C’est accompli' }).click();
+  await expect(goal).toContainText('Accompli le 18 juin 2027');
+  await expect(page.getByRole('article').last()).toContainText('Courir un semi-marathon');
+  await expect(page.getByRole('link', { name: '3 corrections possibles' })).toBeVisible();
+  if (folder) await page.screenshot({ path: `${folder}/accompli-objectifs.png`, fullPage: true });
+
+  await menu('Fil');
+  const chip = page.getByRole('button', { name: 'Courir un semi-marathon' });
+  await expect(chip).toBeHidden();
+  await expect(altitude(page)).toHaveText('170 m montés en 2027');
+  await expect(card(page, 'Ligne d’arrivée passée')).toContainText('Objectif accompli, aujourd’hui');
+  await menu('Poster');
+  await expect(page.getByRole('button', { name: 'Apprendre la guitare' })).toBeVisible();
+  await expect(chip).toBeHidden();
+
+  // Plus aucun objectif en cours.
+  await menu('Objectifs');
+  await card(page, 'Apprendre la guitare').getByRole('button', { name: 'Laisser reposer' }).click();
+  await menu('Poster');
+  await expect(page.getByRole('heading', { name: 'Aucun objectif en cours' })).toBeVisible();
+  await page.getByRole('link', { name: 'Voir mes objectifs' }).click();
+
+  // L'historique reste ouvert depuis la carte.
+  await goal.getByRole('link', { name: 'Voir le fil' }).click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  await menu('Objectifs');
+  await goal.getByRole('button', { name: 'Rouvrir' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Rouvrir' }).click();
+  await expect(goal).not.toContainText('Accompli le');
+  await page.reload();
+  await expect(goal).toContainText('20 m en 1 post');
 });

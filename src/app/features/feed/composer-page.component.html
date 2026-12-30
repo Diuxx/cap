@@ -1,76 +1,84 @@
-<form class="page" (submit)="submit($event)">
-  <h1>{{ id() ? 'Modifier ce post' : 'Qu’est-ce qui a avancé ?' }}</h1>
-  <div class="kind-list" role="group" aria-label="Taille de l’avancée">
-    @for (kind of kinds; track kind.id) {
-      <button
-        class="nz-chip"
-        type="button"
-        [attr.aria-pressed]="content().kind === kind.id"
-        (click)="change({ kind: kind.id })"
-      >
-        {{ kind.label }}<small>+{{ kind.meters }} m</small>
-      </button>
-    }
-  </div>
-  <div class="nz-form-panel field">
-    <label for="text">Ta note</label>
-    <textarea
-      #text
-      id="text"
-      rows="4"
-      placeholder="Même « j’y ai repensé » compte."
-      [attr.maxlength]="maxLength"
-      [value]="content().text"
-      (input)="change({ text: text.value })"
-    ></textarea>
-  </div>
-  <div>
-    <p class="field-title" id="goal">Pour quel objectif ?</p>
-    <div class="nz-chip-list goal-chips" role="group" aria-labelledby="goal">
-      @for (goal of goals; track goal.id) {
+@if (goals().length) {
+  <form class="page" (submit)="submit($event)">
+    <h1>{{ id() ? 'Modifier ce post' : 'Qu’est-ce qui a avancé ?' }}</h1>
+    <div class="kind-list" role="group" aria-label="Taille de l’avancée">
+      @for (kind of kinds; track kind.id) {
         <button
           class="nz-chip"
           type="button"
-          [attr.aria-pressed]="content().goalId === goal.id"
-          (click)="change({ goalId: goal.id })"
+          [attr.aria-pressed]="content().kind === kind.id"
+          (click)="change({ kind: kind.id })"
         >
-          {{ goal.title }}
+          {{ kind.label }}<small>+{{ kind.meters }} m</small>
         </button>
       }
     </div>
-  </div>
-  <div class="nz-form-panel field">
-    <label for="date">Quel jour ?</label>
-    <input
-      #date
-      id="date"
-      type="date"
-      required
-      [min]="dates.min"
-      [max]="dates.max"
-      [value]="content().date"
-      (input)="change({ date: date.value })"
-    />
-  </div>
-  @if (photo(); as source) {
-    <img class="chosen-photo" [src]="source" alt="Photo choisie" />
-  }
-  <div class="actions">
-    <button
-      class="nz-button nz-button-secondary"
-      capFilePicker="image/*"
-      [disabled]="readingPhoto()"
-      (picked)="choosePhoto($event)"
-    >
-      {{ readingPhoto() ? 'Lecture…' : photo() ? 'Changer la photo' : 'Ajouter une photo' }}
-    </button>
-    @if (photo()) {
-      <button class="nz-button nz-button-ghost" type="button" (click)="removePhoto()">
-        Retirer la photo
-      </button>
+    <div class="nz-form-panel field">
+      <label for="text">Ta note</label>
+      <textarea
+        #text
+        id="text"
+        rows="4"
+        placeholder="Même « j’y ai repensé » compte."
+        [attr.maxlength]="maxLength"
+        [value]="content().text"
+        (input)="change({ text: text.value })"
+      ></textarea>
+    </div>
+    <div>
+      <p class="field-title" id="goal">Pour quel objectif ?</p>
+      <div class="nz-chip-list goal-chips" role="group" aria-labelledby="goal">
+        @for (goal of goals(); track goal.id) {
+          <button
+            class="nz-chip"
+            type="button"
+            [attr.aria-pressed]="content().goalId === goal.id"
+            (click)="change({ goalId: goal.id })"
+          >
+            {{ goal.title }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="nz-form-panel field">
+      <label for="date">Quel jour ?</label>
+      <input
+        #date
+        id="date"
+        type="date"
+        required
+        [min]="dates.min"
+        [max]="dates.max"
+        [value]="content().date"
+        (input)="change({ date: date.value })"
+      />
+    </div>
+    @if (photo(); as source) {
+      <img class="chosen-photo" [src]="source" alt="Photo choisie" />
     }
+    <div class="actions">
+      <button
+        class="nz-button nz-button-secondary"
+        capFilePicker="image/*"
+        [disabled]="readingPhoto()"
+        (picked)="choosePhoto($event)"
+      >
+        {{ readingPhoto() ? 'Lecture…' : photo() ? 'Changer la photo' : 'Ajouter une photo' }}
+      </button>
+      @if (photo()) {
+        <button class="nz-button nz-button-ghost" type="button" (click)="removePhoto()">
+          Retirer la photo
+        </button>
+      }
+    </div>
+    <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="!ready()">
+      {{ id() ? 'Enregistrer' : 'Poster' }}
+    </button>
+  </form>
+} @else {
+  <div class="page">
+    <h1>Aucun objectif en cours</h1>
+    <p>Ils sont tous accomplis ou au repos. Reprends-en un pour poster une avancée.</p>
+    <a class="nz-button nz-button-primary nz-control-lg" routerLink="/objectifs">Voir mes objectifs</a>
   </div>
-  <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="!ready()">
-    {{ id() ? 'Enregistrer' : 'Poster' }}
-  </button>
-</form>
+}
