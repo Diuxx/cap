@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freeze, holdButton, openAt, openFrozen, review, slogan, writeYear } from './cap';
+import { freeze, holdButton, longSlogan, openAt, openFrozen, review, slogan, writeYear } from './cap';
 
 test('prépare une année, la fige et la retrouve après un rechargement', async ({ page }) => {
   await openAt(page);
@@ -190,4 +190,22 @@ test('ne compte pas une correction abandonnée', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Corriger (3 restantes)' })).toBeVisible();
   await page.goto('/fil');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+});
+
+test('accepte un slogan de 140 caractères et l’affiche en entier au gel', async ({ page }) => {
+  expect(longSlogan).toHaveLength(140);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openAt(page);
+  await writeYear(page);
+  await page.getByRole('link', { name: 'Slogan' }).click();
+  await page.getByLabel('Mon slogan').fill('');
+  await page.getByLabel('Mon slogan').pressSequentially(longSlogan + ' trop');
+  await expect(page.getByLabel('Mon slogan')).toHaveValue(longSlogan);
+  await page.getByLabel('Mon slogan').press('Enter');
+  await expect(page).toHaveURL('/preparer/objectifs');
+  await page.getByRole('link', { name: 'Relire avant de figer' }).click();
+  await freeze(page);
+  await expect(page.getByText(`« ${longSlogan} »`)).toBeVisible();
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) await page.screenshot({ path: `${folder}/long-fige.png`, fullPage: true });
 });

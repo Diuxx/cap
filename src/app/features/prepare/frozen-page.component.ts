@@ -13,7 +13,7 @@ import { vow } from '../../shared/vow';
       <div>
         <h1>C’est figé.</h1>
         <p>Le cap de cette année sera sous le slogan :</p>
-        <p class="frozen-slogan">« {{ plan().slogan }} »</p>
+        <p class="frozen-slogan" [class.long]="plan().slogan.length > 60">« {{ plan().slogan }} »</p>
         <p>{{ count() }}</p>
       </div>
       <div>

@@ -2,7 +2,7 @@ import { isLocalDate } from './local-date';
 
 export const limits = {
   goals: 5,
-  slogan: 60,
+  slogan: 140,
   title: 70,
   lines: 1000,
   post: 500,
@@ -103,7 +103,12 @@ export function planningYear(today: Date) {
 
 export function setSlogan(year: Year, slogan: string): Year {
   requireDraft(year);
-  return { ...year, slogan: slogan.replace(/\s*\n\s*/g, ' ') };
+  return { ...year, slogan: toSingleLine(slogan) };
+}
+
+/** Un slogan tient sur une ligne, même collé depuis un texte qui en a plusieurs. */
+export function toSingleLine(slogan: string) {
+  return slogan.replace(/\s*\n\s*/g, ' ');
 }
 
 /** L'identifiant vient de l'appelant : rejouer le même changement donne le même résultat. */

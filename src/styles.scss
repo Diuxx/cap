@@ -49,6 +49,11 @@
     text-wrap: balance;
   }
 
+  h1.long {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
   > .nz-button {
     white-space: normal;
   }
@@ -115,6 +120,13 @@
   padding: 16px 20px 12px;
 }
 
+.nz-form-panel .slogan-field {
+  min-height: 0;
+  resize: none;
+  // Grandit avec le texte, là où le navigateur le permet.
+  field-sizing: content;
+}
+
 .field-title {
   margin: 0 0 8px;
   font-size: 14px;
@@ -156,6 +168,23 @@
 
 .resting :is(h2, ul) {
   opacity: 0.65;
+}
+
+.marquee {
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+
+.marquee-track {
+  display: inline-flex;
+  gap: 64px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    white-space: normal;
+  }
 }
 
 .hero {
@@ -622,6 +651,11 @@ cap-climb {
     font-weight: 650;
     line-height: 1.15;
     overflow-wrap: anywhere;
+  }
+
+  .frozen-slogan.long {
+    max-width: 26ch;
+    font-size: 24px;
   }
 
   .nz-button {

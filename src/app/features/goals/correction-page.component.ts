@@ -2,7 +2,15 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { Router, RouterLink } from '@angular/router';
 import { Notifications } from '../../core/notifications';
 import { YearStore } from '../../core/year-store';
-import { correct, correctionsLeft, Goal, isSamePlan, limits, Plan } from '../../domain/year';
+import {
+  correct,
+  correctionsLeft,
+  Goal,
+  isSamePlan,
+  limits,
+  Plan,
+  toSingleLine,
+} from '../../domain/year';
 import { Dialog } from '../../shared/dialog';
 import { GoalWindow } from '../../shared/goal-window';
 import { Icon } from '../../shared/icon';
@@ -29,7 +37,7 @@ export class CorrectionPage {
   });
 
   protected writeSlogan(slogan: string) {
-    this.plan.update((plan) => ({ ...plan, slogan }));
+    this.plan.update((plan) => ({ ...plan, slogan: toSingleLine(slogan) }));
   }
 
   protected change(id: string, changes: Partial<Goal>) {

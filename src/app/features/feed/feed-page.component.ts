@@ -5,6 +5,7 @@ import { altitudeOf, findMemory, newestFirst } from '../../domain/climb';
 import { formatLocalDate, toLocalDate } from '../../domain/local-date';
 import { Icon } from '../../shared/icon';
 import { Climb } from './climb';
+import { Marquee } from './marquee';
 import { PostCard } from './post-card';
 
 /** Le souvenir vient après trois posts récents, sauf si on le lit déjà juste en dessous. */
@@ -13,7 +14,7 @@ const memoryDistance = 5;
 
 @Component({
   selector: 'cap-feed-page',
-  imports: [RouterLink, Climb, Icon, PostCard],
+  imports: [RouterLink, Climb, Icon, Marquee, PostCard],
   templateUrl: './feed-page.component.html',
 })
 export class FeedPage {

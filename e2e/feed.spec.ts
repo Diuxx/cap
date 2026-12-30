@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, Page, test } from '@playwright/test';
 import {
   card,
+  longSlogan,
   freeze,
   makePhoto,
   openAt,
@@ -65,7 +66,7 @@ test('rappelle une ancienne note, sauf dans un fil filtré', async ({ page }) =>
       kept: false,
     };
   });
-  await openFrozen(page, posts);
+  await openFrozen(page, { posts });
   await expect(page.getByRole('complementary')).toContainText('Le 9 janvier 2027, tu écrivais');
   await expect(page.getByRole('complementary')).toContainText('Premier souvenir');
   await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();
@@ -251,4 +252,55 @@ test('refuse l’export d’une année aux autres objectifs', async ({ page, bro
   await pickFile(device, 'Importer', file);
   await expect(device.getByText('vient d’une autre année')).toBeVisible();
   await context.close();
+});
+
+test('fait défiler un long slogan et s’arrête au survol', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openFrozen(page, { slogan: longSlogan });
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveAccessibleName(longSlogan);
+  const box = (await title.boundingBox())!;
+  expect(box.height).toBeLessThan(70);
+  const left = () =>
+    title.locator('.marquee-track').evaluate((track) => track.getBoundingClientRect().left);
+  await expect.poll(left).toBeLessThan(0);
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) await page.screenshot({ path: `${folder}/long-fil.png` });
+  await title.hover();
+  const paused = await left();
+  await page.waitForTimeout(300);
+  expect(await left()).toBe(paused);
+  await page.mouse.move(180, 700);
+  await expect.poll(left).toBeLessThan(paused - 5);
+});
+
+test('affiche un long slogan en entier si les animations sont réduites', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openFrozen(page, { slogan: longSlogan });
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText(longSlogan);
+  expect(await title.evaluate((h1) => h1.scrollWidth <= h1.clientWidth)).toBe(true);
+});
+
+test('ne fait pas défiler un slogan qui tient', async ({ page }) => {
+  await openFrozen(page);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText(slogan);
+  expect(await title.evaluate((h1) => h1.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test.describe('au doigt', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
+
+  test('arrête puis relance le slogan au toucher', async ({ page }) => {
+    await openFrozen(page, { slogan: longSlogan });
+    const title = page.getByRole('heading', { level: 1 });
+    const state = () => title.evaluate((h1) => h1.getAnimations({ subtree: true })[0]?.playState);
+    await expect.poll(state).toBe('running');
+    await title.tap();
+    expect(await state()).toBe('paused');
+    await title.tap();
+    expect(await state()).toBe('running');
+  });
 });

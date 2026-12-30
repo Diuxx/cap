@@ -1,6 +1,8 @@
 import { expect, Page } from '@playwright/test';
 
 export const slogan = 'Oser commencer petit';
+export const longSlogan =
+  'La discipline pour me construire, le courage pour m’ouvrir, la patience pour durer et la joie de recommencer chaque matin, même un jour gris';
 
 /** Fixe la date : l'année à préparer en dépend. */
 export async function openAt(page: Page, date = '2026-12-30T10:00:00') {
@@ -42,7 +44,7 @@ const frozenYear = {
 };
 
 /** Pose une année figée sans repasser par les écrans, que year.spec.ts vérifie déjà. */
-export async function openFrozen(page: Page, posts: readonly object[] = []) {
+export async function openFrozen(page: Page, changes: object = {}) {
   await openAt(page, '2027-06-18T10:00:00');
   await expect(page).toHaveURL('/preparer');
   await page.evaluate(
@@ -58,7 +60,7 @@ export async function openFrozen(page: Page, posts: readonly object[] = []) {
           };
         };
       }),
-    { ...frozenYear, posts },
+    { ...frozenYear, ...changes },
   );
   await page.goto('/');
   await expect(page).toHaveURL('/fil');

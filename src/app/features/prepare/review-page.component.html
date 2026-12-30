@@ -2,7 +2,7 @@
   <a class="nz-button nz-button-ghost back" routerLink="/preparer/objectifs">
     <svg capIcon="arrow-left"></svg>Modifier
   </a>
-  <h1>{{ year().slogan }}</h1>
+  <h1 [class.long]="year().slogan.length > 60">{{ year().slogan }}</h1>
   @for (goal of year().goals; track goal.id) {
     <article [capGoal]="goal"></article>
   }

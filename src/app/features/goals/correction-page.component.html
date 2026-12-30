@@ -13,14 +13,17 @@
   </p>
   <div class="nz-form-panel field">
     <label for="slogan">Mon slogan</label>
-    <input
+    <textarea
       #slogan
       id="slogan"
+      class="slogan-field"
+      rows="2"
       autocomplete="off"
       [attr.maxlength]="maxLength"
       [value]="plan().slogan"
       (input)="writeSlogan(slogan.value)"
-    />
+      (keydown.enter)="$event.preventDefault()"
+    ></textarea>
   </div>
   @for (goal of plan().goals; track goal.id) {
     <section

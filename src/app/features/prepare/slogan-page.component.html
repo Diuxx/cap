@@ -3,15 +3,18 @@
   <p>Une phrase courte à relire les jours sans élan.</p>
   <div class="nz-form-panel field">
     <label for="slogan">Mon slogan</label>
-    <input
+    <textarea
       #slogan
       id="slogan"
+      class="slogan-field"
+      rows="2"
       autocomplete="off"
       enterkeyhint="next"
       [attr.maxlength]="maxLength"
       [value]="year().slogan"
       (input)="write(slogan.value)"
-    />
+      (keydown.enter)="next($event)"
+    ></textarea>
   </div>
   <div>
     <p class="field-title" id="ideas">Pour démarrer</p>
