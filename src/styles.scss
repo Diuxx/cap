@@ -397,11 +397,6 @@ cap-goal-details {
 }
 
 .goal-panel {
-  // `inherit` du design system passe par le slot de <details>, qui n'a pas d'arrondi.
-  summary {
-    border-radius: var(--radius-md);
-  }
-
   p {
     margin: 0;
   }
@@ -860,54 +855,6 @@ cap-day-grid {
   }
 }
 
-// Le design system masque la pastille sur téléphone : elle y reste ici, car c'est le seul endroit qui
-// signale une sauvegarde arrêtée.
-.cap-shell .nz-header-actions > .nz-status-indicator {
-  display: inline-flex;
-  margin-inline-end: var(--space-2);
-  line-height: 1.25;
-
-  @media (max-width: 590px) {
-    max-width: 112px;
-  }
-}
-
-// Initiale, avec la photo du compte par-dessus dès qu'elle arrive.
-.avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  font-weight: 700;
-
-  img {
-    position: absolute;
-    inset: 0;
-  }
-}
-
-// Le design system place l'icône en haut et décale le bouton, pour un bouton sous le texte.
-// Ici tout est sur une ligne : les trois se centrent ensemble.
-.nz-alert.update-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.update-banner {
   margin-bottom: 16px;
-  padding-inline-start: 14px;
-
-  &::before {
-    position: static;
-    flex: none;
-  }
-
-  span {
-    flex: 1;
-  }
-
-  .nz-button {
-    flex: none;
-    margin-top: 0;
-  }
 }

@@ -43,8 +43,13 @@ import { YearConflictBanner } from './year-conflict';
           </nav>
         }
         <div class="nz-header-actions">
-          <span class="nz-status-indicator" role="status" [attr.data-state]="status.tone()">
-            <span class="nz-status-dot" aria-hidden="true"></span>{{ status.label() }}
+          <span
+            class="nz-status-indicator nz-status-persistent"
+            role="status"
+            [attr.data-state]="status.tone()"
+          >
+            <span class="nz-status-dot" aria-hidden="true"></span>
+            <span class="nz-status-label">{{ status.label() }}</span>
           </span>
           <button capThemeToggle></button>
           <details capAccountMenu></details>

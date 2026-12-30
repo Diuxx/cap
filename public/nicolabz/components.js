@@ -1,4 +1,4 @@
-// Copié de nicolabz-design-system, commit 3c44743. Ne pas modifier : npm run sync:design-system.
+// Copié de nicolabz-design-system, commit 518f710. Ne pas modifier : npm run sync:design-system.
 (function (global) {
   "use strict";
 
@@ -187,6 +187,36 @@
       if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
     });
   }
+
+  // Shared wording of the account and synchronization states, so that every application says the same thing.
+  // `tone` is the data-state of .nz-status-indicator; null keeps the neutral color.
+  const syncStates = freezeStates({
+    checking: { label: "Vérification…", tone: null },
+    local: { label: "Mode local", tone: null },
+    connected: { label: "Connecté", tone: "success" },
+    syncing: { label: "Sauvegarde en cours…", tone: null },
+    synced: { label: "Synchronisé", tone: "success" },
+    pending: { label: "En attente", tone: null },
+    offline: { label: "Hors connexion", tone: null },
+    unavailable: { label: "Service indisponible", tone: null },
+    signedOut: { label: "Compte à reconnecter", tone: "error" },
+    driveRequired: { label: "Drive à autoriser", tone: "error" },
+    driveExpired: { label: "Drive à réautoriser", tone: "error" },
+    failed: { label: "Synchronisation à reprendre", tone: "error" }
+  });
+
+  function freezeStates(states) {
+    for (const state of Object.values(states)) Object.freeze(state);
+    return Object.freeze(states);
+  }
+
+  // A failed picture would cover the initial with the browser's broken image icon.
+  function toggleAvatarPicture(event) {
+    if (event.target.matches?.(".nz-avatar img")) event.target.hidden = event.type === "error";
+  }
+  // Both events do not bubble: listening on capture also covers avatars added later.
+  document.addEventListener("error", toggleAvatarPicture, true);
+  document.addEventListener("load", toggleAvatarPicture, true);
 
   let openCard = null;
 
@@ -478,7 +508,7 @@
     }
   }
 
-  global.nicolabzComponents = { initializeTabs, initializeTooltip, initializeDropdown, initializeTable, initializeFloatingCard, initializeTree, initializeHistoryRow, showToast };
+  global.nicolabzComponents = { initializeTabs, initializeTooltip, initializeDropdown, initializeTable, initializeFloatingCard, initializeTree, initializeHistoryRow, showToast, syncStates };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initializeOptInTables, { once: true });
   } else {

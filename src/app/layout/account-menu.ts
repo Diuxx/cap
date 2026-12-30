@@ -13,15 +13,10 @@ import { Icon } from '../shared/icon';
   template: `
     <summary class="nz-profile-trigger" aria-label="Compte et sauvegarde">
       @if (sync.user()) {
-        <span class="avatar" aria-hidden="true">
+        <span class="nz-avatar" aria-hidden="true">
           {{ initial() }}
           @if (picture(); as source) {
-            <img
-              [src]="source"
-              alt=""
-              referrerpolicy="no-referrer"
-              (error)="$any($event.target).remove()"
-            />
+            <img [src]="source" alt="" referrerpolicy="no-referrer" />
           }
         </span>
       } @else {

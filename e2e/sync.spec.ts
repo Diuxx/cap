@@ -308,3 +308,16 @@ test('montre le compte et son état dans l’en-tête, dès le brouillon', async
   );
   expect(overflow).toBe(0);
 });
+
+test('garde l’initiale quand la photo du compte ne se charge pas', async ({ browser }) => {
+  const { page, context } = await newDevice(browser);
+  const picture = 'https://lh3.googleusercontent.com/a/absente=s96-c';
+  identity.user = { ...identity.user, picture };
+  await context.route(picture, (route) => route.abort());
+  await openFrozen(page);
+  await account(page).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await synced(page);
+  await expect(account(page).locator('img')).toHaveAttribute('hidden');
+  await expect(account(page)).toContainText('C');
+});

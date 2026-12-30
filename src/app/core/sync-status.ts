@@ -6,7 +6,7 @@ import { YearSync } from './year-sync';
 
 /**
  * Met en mots l'état de la synchronisation et propose le geste utile, pour l'en-tête et les écrans.
- * Les libellés courts sont ceux de Pécule quand l'état existe dans les deux applications.
+ * Les libellés courts viennent du design system, commun à toutes les applications.
  */
 @Injectable({ providedIn: 'root' })
 export class SyncStatus {
@@ -16,44 +16,33 @@ export class SyncStatus {
   /** Vrai pendant une connexion ou une déconnexion. */
   readonly busy = signal(false);
 
-  readonly tone = computed(() => {
-    switch (this.sync.state()) {
-      case 'synced':
-        return this.sync.pending() ? null : 'success';
-      case 'signed-out':
-      case 'drive-refused':
-      case 'other-account':
-      case 'other-year':
-      case 'failed':
-        return 'error';
-      default:
-        return null;
-    }
-  });
-
-  readonly label = computed(() => {
+  private readonly display = computed(() => {
+    const states = window.nicolabzComponents.syncStates;
     switch (this.sync.state()) {
       case 'off':
-        return 'Mode local';
+        return states.local;
       case 'syncing':
-        return 'Sauvegarde en cours…';
+        return states.syncing;
       case 'synced':
-        if (this.sync.pending()) return 'En attente';
-        return this.year().frozenOn ? 'Synchronisé' : 'Connecté';
+        if (this.sync.pending()) return states.pending;
+        return this.year().frozenOn ? states.synced : states.connected;
       case 'unreachable':
-        return navigator.onLine ? 'Service indisponible' : 'Hors connexion';
+        return navigator.onLine ? states.unavailable : states.offline;
       case 'signed-out':
-        return 'Compte à reconnecter';
+        return states.signedOut;
       case 'drive-refused':
-        return 'Drive à réautoriser';
-      case 'other-account':
-        return 'Autre compte Google';
-      case 'other-year':
-        return 'Année à choisir';
+        return states.driveExpired;
       case 'failed':
-        return 'Synchronisation à reprendre';
+        return states.failed;
+      // Propres à Path.
+      case 'other-account':
+        return { label: 'Autre compte Google', tone: 'error' };
+      case 'other-year':
+        return { label: 'Année à choisir', tone: 'error' };
     }
   });
+  readonly label = computed(() => this.display().label);
+  readonly tone = computed(() => this.display().tone);
 
   readonly detail = computed(() => {
     if (!this.year().frozenOn) return 'Ton brouillon reste sur cet appareil jusqu’au gel.';
