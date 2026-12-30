@@ -72,7 +72,8 @@ reaches installed devices only with the next version whose files differ.
 
 ## Deployment
 
-These scripts come from Vault and have not been run for Path yet.
+These scripts come from Vault. They were tried with a real Nginx in a container, with a simulated Let's Encrypt, but not
+on the target server yet.
 
 The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 24.15 or later in the 24.x line.
 Path itself is static files: nothing runs after the deployment.
@@ -92,6 +93,7 @@ bash ops/check.sh
 | `bash ops/deploy.sh --nginx` | Also reinstall the security headers after a change in `ops/nginx/` |
 | `bash ops/deploy.sh --rollback` | Return to the previous release |
 | `bash ops/check.sh` | Check pages, headers and HTTPS, without changing anything |
+| `bash ops/clean.sh` | Remove Path from the server after a confirmation; `--dry-run` only shows the plan |
 
 Pass `--domain=` to `deploy.sh`, or an address to `check.sh`, for another domain. Releases are in
 `/var/www/path/releases`; the last five are kept. A failed build or test leaves the site unchanged, and an
@@ -102,6 +104,31 @@ A rollback changes only the application. Years stay on the devices and in Drive.
 
 Each address has its own storage: a year written on `localhost` does not appear on the deployed site. Export it there
 and import it on the first screen of the new address.
+
+### Remove or change the domain
+
+`ops/clean.sh` removes the Nginx site, its headers file, `/var/www/path` and the certificate named in the site
+configuration. It keeps a certificate that covers other names or that another site uses. It refuses to touch a
+configuration that does not serve `/var/www/path`, and restores the site if Nginx rejects the result. Other sites,
+Nicolabz Identity, the clone and the years are left alone.
+
+Running `deploy.sh` with another `--domain=` is not enough once HTTPS is set up, because it keeps the existing Nginx site.
+To change the domain:
+
+1. On every device, synchronize or export the year: the new address starts with empty storage.
+2. Point the DNS record of the new domain to the server, and add its origin to `path` in Nicolabz Identity.
+3. On the server:
+
+   ```bash
+   bash ops/clean.sh
+   bash ops/deploy.sh --ssl --domain=new.example.org --email=you@example.org
+   bash ops/check.sh https://new.example.org
+   ```
+
+4. On every device, open the new address and get the year back from Google Drive or from the export.
+
+The site is offline between the two commands. Later updates need no `--domain=`. Let's Encrypt limits how many
+certificates one domain can get per week, so avoid repeating this for the same domain.
 
 ## Update the design system
 

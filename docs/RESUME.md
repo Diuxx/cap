@@ -25,7 +25,7 @@
 - `src/pwa/sw.js` serves the build files from one versioned cache. `scripts/build-offline.js` lists and
   hashes them after each build. `core/app-update.ts` reloads only when the user asks.
 - `ops/deploy.sh` publishes each build as a separate release behind a `current` link; `ops/check.sh`
-  verifies a deployed site. `ops/nginx/headers.conf` holds the only copy of the security headers.
+  verifies a deployed site. `ops/clean.sh` removes only what the deployment installed. `ops/nginx/headers.conf` holds the only copy of the security headers.
 - `scripts/preview.js` serves the production build with that Content Security Policy. Vitest covers the
   routes and domain rules; Playwright covers the screens, the freeze, several tabs, offline use and updates.
 - Path was first named Cap. The repository, component prefix, `cap` database, export type and offline cache
