@@ -888,10 +888,26 @@ cap-day-grid {
   }
 }
 
-.update-banner {
+// Le design system place l'icône en haut et décale le bouton, pour un bouton sous le texte.
+// Ici tout est sur une ligne : les trois se centrent ensemble.
+.nz-alert.update-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
+  padding-inline-start: 14px;
+
+  &::before {
+    position: static;
+    flex: none;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  .nz-button {
+    flex: none;
+    margin-top: 0;
+  }
 }

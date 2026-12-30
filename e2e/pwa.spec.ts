@@ -60,6 +60,22 @@ test('propose une nouvelle version sans recharger d’office', async ({ page }) 
     await writeFile(workerFile, worker.replace(/"version":"\w+"/, '"version":"suivante"'));
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     await expect(page.getByText('Nouvelle version disponible.')).toBeVisible();
+    // L'icône, le texte et le bouton sont sur le même axe, même quand le texte passe à la ligne.
+    for (const width of [1280, 280]) {
+      await page.setViewportSize({ width, height: 700 });
+      const centers = await page.locator('.update-banner').evaluate((banner) => {
+        const middle = (box: DOMRect) => box.top + box.height / 2;
+        return {
+          icon: getComputedStyle(banner, '::before').position,
+          banner: middle(banner.getBoundingClientRect()),
+          items: [...banner.children].map((item) => middle(item.getBoundingClientRect())),
+        };
+      });
+      expect(centers.icon).toBe('static');
+      for (const item of centers.items) expect(Math.abs(item - centers.banner)).toBeLessThan(1);
+      const folder = process.env['SCREENSHOTS'];
+      if (folder) await page.screenshot({ path: `${folder}/bandeau-${width}.png` });
+    }
     await page.getByRole('button', { name: 'Recharger' }).click();
     await expect(page.getByText('Nouvelle version disponible.')).toBeHidden();
     await expect(page.getByLabel('Mon slogan')).toHaveValue(slogan);
