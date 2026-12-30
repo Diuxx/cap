@@ -27,12 +27,15 @@ export interface RemoteDocument {
   readonly data: unknown;
 }
 
+/** Déclaration de Path à corriger dans l'administration d'Identity. Le code est écrit dans la console. */
+const misconfigured =
+  'La synchronisation de Path n’est pas disponible pour l’instant. Tout reste sur cet appareil.';
 const messages: Record<string, string> = {
   NETWORK_ERROR: 'La connexion à Nicolabz Identity a échoué. Vérifie le réseau, puis réessaie.',
   PAYLOAD_TOO_LARGE: 'Ton année dépasse 1 Mio, la limite d’envoi.',
-  UNKNOWN_APP: 'Path n’est pas déclarée dans Nicolabz Identity.',
-  ORIGIN_FORBIDDEN: 'L’adresse de Path n’est pas déclarée dans Nicolabz Identity.',
-  MULTIPLE_SYNC_DISABLED: 'Path doit être déclarée avec plusieurs fichiers dans Nicolabz Identity.',
+  UNKNOWN_APP: misconfigured,
+  ORIGIN_FORBIDDEN: misconfigured,
+  MULTIPLE_SYNC_DISABLED: misconfigured,
 };
 
 export class IdentityError extends Error {

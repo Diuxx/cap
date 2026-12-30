@@ -7,6 +7,7 @@ import {
   makePhoto,
   openAt,
   openFrozen,
+  openAccount,
   pickFile,
   post,
   review,
@@ -205,9 +206,9 @@ test('exporte une année et la retrouve sur un autre appareil', async ({ page, b
   await page.goto('/poster');
   await pickFile(page, 'Ajouter une photo', await makePhoto(page, 300, 200));
   await page.getByRole('button', { name: 'Poster', exact: true }).click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Année' }).click();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exporter' }).click();
+  await openAccount(page);
+  await page.getByRole('button', { name: 'Exporter mon année' }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toBe('path-2027.json');
   const file = await download.path();
@@ -216,13 +217,15 @@ test('exporte une année et la retrouve sur un autre appareil', async ({ page, b
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const device = await context.newPage();
   await openAt(device, '2027-06-18T10:00:00');
-  await pickFile(device, 'J’ai déjà un export', {
+  await openAccount(device);
+  await pickFile(device, 'Importer un export', {
     name: 'autre.json',
     mimeType: 'application/json',
     buffer: Buffer.from('{}'),
   });
   await expect(device.getByText('n’est pas un export de Path')).toBeVisible();
-  await pickFile(device, 'J’ai déjà un export', file);
+  await openAccount(device);
+  await pickFile(device, 'Importer un export', file);
   await expect(device).toHaveURL('/fil');
   await expect(device.getByRole('article')).toHaveCount(2);
   await expect(device.getByAltText('Photo de cette avancée')).toBeVisible();
@@ -230,30 +233,33 @@ test('exporte une année et la retrouve sur un autre appareil', async ({ page, b
   // Le même export remet un post supprimé, sans toucher au reste.
   await card(device, 'Avant l’export').getByRole('button', { name: 'Supprimer' }).click();
   await post(device, { text: 'Ajouté depuis' });
-  await device.goto('/annee');
-  await pickFile(device, 'Importer', file);
+  await openAccount(device);
+  await pickFile(device, 'Importer un export', file);
   await expect(device.getByText('Ton année 2027 est là.')).toBeVisible();
-  await device.goto('/fil');
   await expect(device.getByRole('article')).toHaveCount(3);
   await context.close();
 });
 
 test('refuse l’export d’une année aux autres objectifs', async ({ page, browser }) => {
   await openFrozen(page);
-  await page.goto('/annee');
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exporter' }).click();
+  await openAccount(page);
+  await page.getByRole('button', { name: 'Exporter mon année' }).click();
   const file = await (await downloading).path();
 
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const device = await context.newPage();
   await openAt(device);
   await writeYear(device);
-  await expect(device.getByRole('button', { name: 'J’ai déjà un export' })).toBeHidden();
+  await openAccount(device);
+  await expect(device.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible();
+  await expect(device.getByRole('button', { name: 'Importer un export' })).toBeHidden();
+  await openAccount(device);
   await review(device);
   await freeze(device);
-  await device.goto('/annee');
-  await pickFile(device, 'Importer', file);
+  await device.goto('/fil');
+  await openAccount(device);
+  await pickFile(device, 'Importer un export', file);
   await expect(device.getByText('vient d’une autre année')).toBeVisible();
   await context.close();
 });

@@ -36,21 +36,4 @@
       }
     </ul>
   </section>
-  <section class="nz-panel year-panel" id="sauvegarde">
-    <h2>Sauvegarde</h2>
-    <cap-sync-panel />
-    <p>Tu peux aussi garder un fichier avec tes posts et tes photos.</p>
-    <div class="actions">
-      <button class="nz-button nz-button-secondary" type="button" (click)="backup.download()">
-        <svg capIcon="download"></svg>Exporter
-      </button>
-      <button
-        class="nz-button nz-button-ghost"
-        [capFilePicker]="exportTypes"
-        (picked)="backup.restore($event)"
-      >
-        <svg capIcon="upload"></svg>Importer
-      </button>
-    </div>
-  </section>
 </div>

@@ -22,11 +22,12 @@ The browser tests need Chromium: run `npx playwright install chromium` once, or 
 
 A year is stored in this browser's IndexedDB, separately for each address and port. Without
 synchronization there is no copy elsewhere: clearing the site data permanently deletes it.
-**Exporter**, in the year screen, downloads `path-<year>.json` with the posts and photos, in plain text. When a year is frozen, Path asks the browser to keep its
-data; the browser may refuse.
+**Exporter mon année**, in the account menu, downloads `path-<year>.json` with the posts and photos, in plain text.
+When a year is frozen, Path asks the browser to keep its data; the browser may refuse.
 
-**Importer** adds missing posts back, including deleted ones, and keeps the device's version of the others. It refuses
-a year whose slogan or goals differ. The first screen of a blank device can also start from an export.
+**Importer un export**, in the same menu, adds missing posts back, including deleted ones, and keeps the device's version of the others. It refuses
+a year whose slogan or goals differ. A blank device can also start from an export. The entry
+is hidden while a draft is in progress, since an import would replace it.
 
 Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
 feed can no longer be opened: export it before December 31.
@@ -45,7 +46,7 @@ their card still opens their history. Reopening a goal removes its final milesto
 
 ## Synchronization
 
-Nothing is sent until **Se connecter avec Google** is pressed, in the year screen. A frozen year then goes to the
+Nothing is sent until **Se connecter avec Google** is pressed, in the account menu. A frozen year then goes to the
 hidden application folder of the user's Google Drive, through Nicolabz Identity, after each change. A draft stays on the
 device until it is frozen. On another device, use **Retrouver mon année depuis Google Drive** on the first screen.
 The data is not encrypted by Path: Identity sees it in transit and Google stores it.
@@ -56,7 +57,8 @@ sent until the user picks one; the other is first downloaded as an export, excep
 
 One year file is limited to 1 MiB. Photos are separate files. The header always shows the state in words, next to
 the Google account picture. The picture opens a menu with
-the useful action: sign in, authorize Drive again or synchronize.
+the useful action (sign in, authorize Drive again or synchronize), the export and the import. When synchronization
+stops and needs the user, a banner under the header of every page says why and offers the action.
 
 In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
 session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.
@@ -105,7 +107,7 @@ Nginx configuration that fails its test is restored. Once Certbot has added HTTP
 A rollback changes only the application. Years stay on the devices and in Drive.
 
 Each address has its own storage: a year written on `localhost` does not appear on the deployed site. Export it there
-and import it on the first screen of the new address.
+and import it from the account menu of the new address.
 
 ### Remove or change the domain
 

@@ -28,7 +28,7 @@
     Choisir mes objectifs
   </button>
   @if (blank()) {
-    @if (sync.state() === 'off') {
+    @if (sync.state() === 'off' || sync.state() === 'signed-out') {
       <button
         class="nz-button nz-button-ghost"
         type="button"
@@ -41,11 +41,6 @@
       <p class="hint" role="status">
         Ton Drive n’a pas encore d’année {{ year().year }}. La tienne s’y ajoutera une fois figée.
       </p>
-    } @else {
-      <cap-sync-panel />
     }
-    <button class="nz-button nz-button-ghost" [capFilePicker]="exportTypes" (picked)="restore($event)">
-      J’ai déjà un export de mon année
-    </button>
   }
 </form>

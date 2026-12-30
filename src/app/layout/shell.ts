@@ -7,6 +7,7 @@ import { Icon } from '../shared/icon';
 import { ThemeToggle } from '../shared/theme-toggle';
 import { UpdateBanner } from '../shared/update-banner';
 import { AccountMenu } from './account-menu';
+import { SyncBanner } from './sync-banner';
 import { YearConflictBanner } from './year-conflict';
 
 @Component({
@@ -17,6 +18,7 @@ import { YearConflictBanner } from './year-conflict';
     RouterLinkActive,
     RouterOutlet,
     Icon,
+    SyncBanner,
     ThemeToggle,
     UpdateBanner,
     YearConflictBanner,
@@ -57,6 +59,7 @@ import { YearConflictBanner } from './year-conflict';
       </header>
       <main class="nz-main">
         <cap-update-banner />
+        <cap-sync-banner />
         <cap-year-conflict />
         <router-outlet />
       </main>

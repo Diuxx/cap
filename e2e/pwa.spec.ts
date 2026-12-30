@@ -63,7 +63,7 @@ test('propose une nouvelle version sans recharger d’office', async ({ page }) 
     // L'icône, le texte et le bouton sont sur le même axe, même quand le texte passe à la ligne.
     for (const width of [1280, 280]) {
       await page.setViewportSize({ width, height: 700 });
-      const centers = await page.locator('.update-banner').evaluate((banner) => {
+      const centers = await page.locator('.page-banner').evaluate((banner) => {
         const middle = (box: DOMRect) => box.top + box.height / 2;
         return {
           icon: getComputedStyle(banner, '::before').position,

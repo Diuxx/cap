@@ -1,8 +1,14 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { describeIdentityError } from './identity-api';
 import { Notifications } from './notifications';
 import { YearStore } from './year-store';
-import { YearSync } from './year-sync';
+import { SyncState, YearSync } from './year-sync';
+
+/** Ce qui arrête la synchronisation et demande un geste. */
+export interface SyncProblem {
+  readonly kind: 'signed-out' | 'drive-refused' | 'other-account' | 'failed';
+  readonly text: string;
+}
 
 /**
  * Met en mots l'état de la synchronisation et propose le geste utile, pour l'en-tête et les écrans.
@@ -47,9 +53,23 @@ export class SyncStatus {
   readonly detail = computed(() => {
     if (!this.year().frozenOn) return 'Ton brouillon reste sur cet appareil jusqu’au gel.';
     if (this.sync.state() === 'off') return 'Ton année n’existe que sur cet appareil.';
-    if (this.sync.pending()) return 'Des changements ne sont pas encore dans Drive.';
-    return 'Ton année est aussi dans ton Drive.';
+    if (this.sync.pending()) {
+      return this.sync.state() === 'unreachable'
+        ? 'Tes derniers changements partiront tout seuls au retour de la connexion.'
+        : 'Des changements ne sont pas encore dans Drive.';
+    }
+    const date = this.sync.syncedAt();
+    if (!date) return '';
+    const day = new Date(date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+    return `Ton année est aussi dans ton Drive, à jour le ${day}.`;
   });
+
+  /** Garde le dernier problème pendant une nouvelle tentative, pour que le bandeau ne clignote pas. */
+  readonly problem = linkedSignal<{ state: SyncState; found: SyncProblem | null }, SyncProblem | null>({
+    source: () => ({ state: this.sync.state(), found: this.findProblem() }),
+    computation: ({ state, found }, previous) =>
+      state === 'syncing' ? (previous?.value ?? null) : found,
+  }).asReadonly();
 
   readonly action = computed(() => {
     switch (this.sync.state()) {
@@ -77,6 +97,28 @@ export class SyncStatus {
       await this.sync.logout();
       this.notifications.show('Déconnecté de Google, aussi dans tes autres applications Nicolabz.');
     });
+  }
+
+  private findProblem(): SyncProblem | null {
+    const kind = this.sync.state();
+    switch (kind) {
+      case 'signed-out':
+        // Une déconnexion voulue ne gêne personne tant que rien n'attend l'envoi.
+        return this.sync.pending()
+          ? { kind, text: 'Tu n’es plus connecté à Google. Tes derniers changements restent ici.' }
+          : null;
+      case 'drive-refused':
+        return { kind, text: 'Path n’a plus accès à ton Drive. Rien n’est envoyé pour l’instant.' };
+      case 'other-account':
+        return {
+          kind,
+          text: `Cette année est reliée à un autre compte Google que ${this.sync.user()?.email}. Rien n’a été envoyé.`,
+        };
+      case 'failed':
+        return { kind, text: this.sync.failure() };
+      default:
+        return null;
+    }
   }
 
   private async attempt(action: () => Promise<unknown>) {

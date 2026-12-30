@@ -10,6 +10,8 @@ export class FakeIdentity {
   };
   files = new Map<string, { version: number; data: any }>();
   driveExpired = false;
+  /** Code d'erreur opposé à toute demande de fichiers. */
+  refusal?: string;
   /** Envois acceptés de l'année, photos exclues. */
   writes = 0;
   /** Appelé à la réception d'un envoi de l'année, avant de le traiter. */
@@ -61,6 +63,7 @@ export class FakeIdentity {
         null,
       ];
       if (name === null) return refuse(404, 'UNKNOWN_APP');
+      if (this.refusal) return refuse(409, this.refusal);
       if (this.driveExpired) return refuse(409, 'DRIVE_RECONNECT_REQUIRED');
       if (name === undefined) return reply(200, { appId: 'path', files: [...this.files.keys()] });
 

@@ -6,7 +6,7 @@ import { AppUpdate } from '../core/app-update';
   template: `
     <div role="status">
       @if (update.available()) {
-        <div class="nz-alert nz-alert-info nz-alert-inline update-banner">
+        <div class="nz-alert nz-alert-info nz-alert-inline page-banner">
           <span>Nouvelle version disponible.</span>
           <button class="nz-button nz-button-primary" type="button" (click)="update.apply()">
             Recharger

@@ -114,3 +114,6 @@ export async function pickFile(
   await page.getByRole('button', { name: button }).click();
   await (await choosing).setFiles(file);
 }
+
+/** Ouvre ou referme le menu du compte. */
+export const openAccount = (page: Page) => page.getByLabel('Compte et sauvegarde').click();

@@ -1,14 +1,18 @@
 import { afterNextRender, Component, computed, ElementRef, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { SyncStatus } from '../core/sync-status';
+import { YearBackup } from '../core/year-backup';
 import { YearStore } from '../core/year-store';
 import { YearSync } from '../core/year-sync';
+import { isBlank } from '../domain/year';
+import { exportTypes } from '../domain/year-export';
+import { FilePicker } from '../shared/file-picker';
 import { Icon } from '../shared/icon';
 
-/** Compte Google, état de la synchronisation et geste utile, au bout de l'en-tête. */
+/** Compte Google, synchronisation et fichier d'export, au bout de l'en-tête. */
 @Component({
   selector: 'details[capAccountMenu]',
-  imports: [RouterLink, Icon],
+  imports: [FilePicker, Icon],
   host: { class: 'nz-dropdown nz-profile-menu' },
   template: `
     <summary class="nz-profile-trigger" aria-label="Compte et sauvegarde">
@@ -52,7 +56,14 @@ import { Icon } from '../shared/icon';
         }
       }
       @if (year().frozenOn) {
-        <a routerLink="/annee" fragment="sauvegarde"><svg capIcon="cloud"></svg>Sauvegarde</a>
+        <button type="button" (click)="backup.download()">
+          <svg capIcon="download"></svg>Exporter mon année
+        </button>
+      }
+      @if (importable()) {
+        <button [capFilePicker]="exportTypes" (picked)="restore($event)">
+          <svg capIcon="upload"></svg>Importer un export
+        </button>
       }
       @if (sync.user()) {
         <button type="button" [disabled]="status.busy()" (click)="status.logout()">
@@ -66,6 +77,11 @@ export class AccountMenu {
   protected readonly year = inject(YearStore).year;
   protected readonly sync = inject(YearSync);
   protected readonly status = inject(SyncStatus);
+  protected readonly backup = inject(YearBackup);
+  private readonly router = inject(Router);
+  protected readonly exportTypes = exportTypes;
+  /** Un import remplacerait un brouillon commencé : il n'est proposé que s'il n'y a rien à perdre. */
+  protected readonly importable = computed(() => !!this.year().frozenOn || isBlank(this.year()));
 
   protected readonly initial = computed(() => {
     const user = this.sync.user();
@@ -79,5 +95,10 @@ export class AccountMenu {
   constructor() {
     const menu = inject<ElementRef<HTMLDetailsElement>>(ElementRef).nativeElement;
     afterNextRender(() => window.nicolabzComponents.initializeDropdown(menu));
+  }
+
+  protected async restore(file: File) {
+    const preparing = !this.year().frozenOn;
+    if ((await this.backup.restore(file)) && preparing) await this.router.navigateByUrl('/fil');
   }
 }

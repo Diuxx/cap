@@ -22,7 +22,7 @@
   A web lock runs one synchronization at a time across tabs. Two different frozen years are never merged:
   `layout/year-conflict.ts` asks which one to keep.
 - `core/sync-status.ts` turns the state into short labels, taken from the design system, and one useful action. The header
-  indicator, `layout/account-menu.ts` and `shared/sync-panel.ts` all read it.
+  indicator, `layout/account-menu.ts` and `layout/sync-banner.ts` all read it.
 - `shared/hold-button.ts` asks for a 1.4 s press; keyboards and screen readers activate it twice.
 - `src/pwa/sw.js` serves the build files from one versioned cache. `scripts/build-offline.js` lists and
   hashes them after each build. `core/app-update.ts` reloads only when the user asks.

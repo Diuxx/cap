@@ -321,7 +321,7 @@ export class YearSync {
     if (driveRefusals.includes(code)) return this.state.set('drive-refused');
     if (code === 'NETWORK_ERROR') this.state.set('unreachable');
     else {
-      if (!code) console.error(error);
+      console.error(code || error);
       this.failure.set(describeIdentityError(error));
       this.state.set('failed');
     }
