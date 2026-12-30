@@ -43,17 +43,11 @@ import { YearConflictBanner } from './year-conflict';
           </nav>
         }
         <div class="nz-header-actions">
-          <button
-            class="nz-status-indicator sync-status"
-            type="button"
-            title="Voir le compte et la sauvegarde"
-            [attr.data-state]="status.tone()"
-            (click)="account.open($event)"
-          >
+          <span class="nz-status-indicator" role="status" [attr.data-state]="status.tone()">
             <span class="nz-status-dot" aria-hidden="true"></span>{{ status.label() }}
-          </button>
+          </span>
           <button capThemeToggle></button>
-          <details #account="capAccountMenu" capAccountMenu></details>
+          <details capAccountMenu></details>
         </div>
       </header>
       <main class="nz-main">

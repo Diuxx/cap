@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SyncStatus } from '../core/sync-status';
 import { YearStore } from '../core/year-store';
@@ -8,11 +8,10 @@ import { Icon } from '../shared/icon';
 /** Compte Google, état de la synchronisation et geste utile, au bout de l'en-tête. */
 @Component({
   selector: 'details[capAccountMenu]',
-  exportAs: 'capAccountMenu',
   imports: [RouterLink, Icon],
   host: { class: 'nz-dropdown nz-profile-menu' },
   template: `
-    <summary #summary class="nz-profile-trigger" aria-label="Compte et sauvegarde">
+    <summary class="nz-profile-trigger" aria-label="Compte et sauvegarde">
       @if (sync.user()) {
         <span class="avatar" aria-hidden="true">
           {{ initial() }}
@@ -72,8 +71,6 @@ export class AccountMenu {
   protected readonly year = inject(YearStore).year;
   protected readonly sync = inject(YearSync);
   protected readonly status = inject(SyncStatus);
-  private readonly menu = inject<ElementRef<HTMLDetailsElement>>(ElementRef).nativeElement;
-  private readonly summary = viewChild.required<ElementRef<HTMLElement>>('summary');
 
   protected readonly initial = computed(() => {
     const user = this.sync.user();
@@ -85,14 +82,7 @@ export class AccountMenu {
   });
 
   constructor() {
-    afterNextRender(() => window.nicolabzComponents.initializeDropdown(this.menu));
-  }
-
-  /** Ouvre le menu depuis un autre bouton de l'en-tête. */
-  open(event: Event) {
-    // Le design system ferme le menu à tout clic en dehors.
-    event.stopPropagation();
-    this.menu.open = !this.menu.open;
-    this.summary().nativeElement.focus();
+    const menu = inject<ElementRef<HTMLDetailsElement>>(ElementRef).nativeElement;
+    afterNextRender(() => window.nicolabzComponents.initializeDropdown(menu));
   }
 }

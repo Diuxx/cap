@@ -55,7 +55,8 @@ field of a post, the device that synchronizes last wins. If the device and Drive
 sent until the user picks one; the other is first downloaded as an export, except a draft.
 
 One year file is limited to 1 MiB. Photos are separate files. The header always shows the state in words, next to
-the Google account picture. Both open a menu with the useful action: sign in, authorize Drive again or synchronize.
+the Google account picture. The picture opens a menu with
+the useful action: sign in, authorize Drive again or synchronize.
 
 In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
 session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.

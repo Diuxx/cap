@@ -15,10 +15,11 @@ async function newDevice(browser: Browser, signedIn = false) {
 
 const goTo = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('link', { name }).click();
-const status = (page: Page) => page.getByRole('banner').getByTitle('Voir le compte et la sauvegarde');
-/** Ouvre l'écran de sauvegarde depuis la pastille de l'en-tête. */
+const status = (page: Page) => page.getByRole('banner').getByRole('status');
+const account = (page: Page) => page.getByLabel('Compte et sauvegarde');
+/** Ouvre l'écran de sauvegarde depuis le menu du compte. */
 async function openBackup(page: Page) {
-  await status(page).click();
+  await account(page).click();
   await page.getByRole('banner').getByRole('link', { name: 'Sauvegarde' }).click();
 }
 const synced = (page: Page) => expect(status(page)).toHaveText('Synchronisé');
@@ -267,16 +268,16 @@ test('montre le compte et son état dans l’en-tête, dès le brouillon', async
 
   await openAt(page, '2027-06-18T10:00:00');
   await expect(status(page)).toHaveText('Mode local');
-  await status(page).click();
+  await account(page).click();
   await expect(menu).toHaveAttribute('open');
   await shoot('local');
-  await status(page).click();
+  await account(page).click();
   await expect(menu).not.toHaveAttribute('open');
-  await status(page).click();
+  await account(page).click();
   await menu.getByRole('button', { name: 'Se connecter avec Google' }).click();
   await expect(status(page)).toHaveText('Connecté');
   await expect(menu.locator('summary img')).toHaveJSProperty('naturalWidth', 96);
-  await page.getByLabel('Compte et sauvegarde').click();
+  await account(page).click();
   await expect(menu).toContainText('camille@example.org');
   await expect(menu).toContainText('Ton brouillon reste sur cet appareil');
   await shoot('brouillon');
@@ -288,7 +289,7 @@ test('montre le compte et son état dans l’en-tête, dès le brouillon', async
   await retry();
   await expect(status(page)).toHaveText('Drive à réautoriser');
   await shoot('reautoriser');
-  await status(page).click();
+  await account(page).click();
   await menu.getByRole('button', { name: 'Se reconnecter à Google' }).click();
   await expect(status(page)).toHaveText('Synchronisé');
 
