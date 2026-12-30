@@ -31,7 +31,8 @@ a year whose slogan or goals differ. The first screen of a blank device can also
 Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
 feed can no longer be opened: export it before December 31.
 
-There is no way to unfreeze a year. To start again during development, clear the site data.
+A frozen year accepts three corrections of its slogan, goals and broad lines, from the goals screen. Leaving without
+confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
 
 ## Install and update
 

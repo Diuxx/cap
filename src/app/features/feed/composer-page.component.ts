@@ -32,7 +32,7 @@ export class ComposerPage implements OnDestroy {
   private readonly draft = inject(PostDraft);
   private readonly today = toLocalDate(new Date());
 
-  protected readonly goals = this.store.year().goals;
+  protected readonly goals = this.store.plan().goals;
   protected readonly kinds = Object.entries(kinds).map(([id, kind]) => ({ id: id as Kind, ...kind }));
   protected readonly maxLength = limits.post;
   protected readonly dates = postDates(this.store.year(), this.today);

@@ -1,0 +1,53 @@
+<form class="page" (submit)="askConfirmation($event)">
+  <a class="nz-button nz-button-ghost back" routerLink="/objectifs">
+    <svg capIcon="arrow-left"></svg>Annuler
+  </a>
+  <h1>Corriger mon cap</h1>
+  <p>
+    @if (left() > 1) {
+      Il te reste {{ left() }} corrections cette année.
+    } @else {
+      C’est ta dernière correction de l’année.
+    }
+    Tu peux tout reprendre en une seule fois.
+  </p>
+  <div class="nz-form-panel field">
+    <label for="slogan">Mon slogan</label>
+    <input
+      #slogan
+      id="slogan"
+      autocomplete="off"
+      [attr.maxlength]="maxLength"
+      [value]="plan().slogan"
+      (input)="writeSlogan(slogan.value)"
+    />
+  </div>
+  @for (goal of plan().goals; track goal.id) {
+    <section
+      [capGoalWindow]="goal"
+      [number]="$index + 1"
+      [(opened)]="opened"
+      (changed)="change(goal.id, $event)"
+    ></section>
+  }
+  <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="!ready()">
+    Valider ma correction
+  </button>
+</form>
+@if (confirming()) {
+  <cap-dialog title="Utiliser une correction ?" (closed)="confirming.set(false)">
+    <p>
+      @if (left() > 1) {
+        Il t’en restera {{ left() - 1 }} pour l’année.
+      } @else {
+        C’est la dernière : ensuite, ton slogan et tes objectifs ne changeront plus de l’année.
+      }
+    </p>
+    <div class="nz-dialog-actions">
+      <button class="nz-button nz-button-secondary" type="button" (click)="confirming.set(false)">
+        Annuler
+      </button>
+      <button class="nz-button nz-button-primary" type="button" (click)="confirm()">Corriger</button>
+    </div>
+  </cap-dialog>
+}

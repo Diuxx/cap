@@ -8,6 +8,8 @@
   stored year with the one reviewed on screen, so another tab cannot slip in a change.
 - Posts and resting goals sit beside the frozen goals in the year. `domain/climb.ts` turns posts into altitude,
   landmarks and weeks. `domain/year-export.ts` checks an export before anything is written.
+- A correction stores a full new plan beside the original one; `planOf` returns the latest. Keeping each one lets
+  two devices merge theirs. Read the current texts from `YearStore.plan`, not from `year`.
 - From November the application prepares the next year. A frozen current year keeps priority until
   December 31, so preparing the following year early is not possible yet.
 - `core/year-storage.ts` keeps `annee-<year>` and `photo-<id>` records in the IndexedDB database `cap`. An update applies a pure

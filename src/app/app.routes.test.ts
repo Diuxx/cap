@@ -12,7 +12,7 @@ function pagesOf(list: readonly Route[]): Route[] {
 describe('routes', () => {
   it('donne un titre à chaque page', () => {
     const pages = pagesOf(routes);
-    expect(pages).toHaveLength(9);
+    expect(pages).toHaveLength(10);
     for (const page of pages) expect(page.title).toBeTruthy();
   });
 

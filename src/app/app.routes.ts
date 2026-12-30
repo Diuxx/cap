@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { requireDraft, requireFrozen, requirePost, requireReady } from './core/year.guards';
+import {
+  requireCorrection,
+  requireDraft,
+  requireFrozen,
+  requirePost,
+  requireReady,
+} from './core/year.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'fil' },
@@ -63,6 +69,13 @@ export const routes: Routes = [
         title: 'Mes objectifs · Cap',
         canActivate: [requireFrozen],
         loadComponent: () => import('./features/goals/goals-page.component').then((m) => m.GoalsPage),
+      },
+      {
+        path: 'objectifs/corriger',
+        title: 'Corriger mes objectifs · Cap',
+        canActivate: [requireFrozen, requireCorrection],
+        loadComponent: () =>
+          import('./features/goals/correction-page.component').then((m) => m.CorrectionPage),
       },
     ],
   },

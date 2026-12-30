@@ -71,6 +71,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
         await check(link);
       }
+      await page.goto('/objectifs/corriger');
+      await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
+      await check('correction');
       expect(problems).toEqual([]);
       await context.close();
     });

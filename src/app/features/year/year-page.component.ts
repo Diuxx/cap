@@ -13,7 +13,8 @@ import { Icon } from '../../shared/icon';
   templateUrl: './year-page.component.html',
 })
 export class YearPage {
-  protected readonly year = inject(YearStore).year;
+  private readonly store = inject(YearStore);
+  protected readonly year = this.store.year;
   protected readonly backup = inject(YearBackup);
   protected readonly exportTypes = exportTypes;
   protected readonly altitude = computed(() => altitudeOf(this.year().posts));
@@ -27,7 +28,7 @@ export class YearPage {
   });
   protected readonly activeWeeks = computed(() => this.weeks().filter((week) => week.level > 0).length);
   protected readonly efforts = computed(() =>
-    this.year().goals.map((goal) => ({
+    this.store.plan().goals.map((goal) => ({
       goal,
       meters: altitudeOf(this.year().posts.filter((post) => post.goalId === goal.id)),
     })),

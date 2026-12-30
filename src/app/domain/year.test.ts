@@ -5,12 +5,15 @@ import {
   addPost,
   changeGoal,
   changePost,
+  correct,
+  correctionsLeft,
   emptyYear,
   freeze,
   isReady,
   limits,
   parseYear,
   planningYear,
+  planOf,
   Post,
   postDates,
   removeGoal,
@@ -55,6 +58,7 @@ describe('année', () => {
       slogan: 'Oser commencer petit',
       goals: [{ id: 'a', title: 'Courir', lines: ['Deux fois par semaine'] }],
       frozenOn: '2026-12-31',
+      corrections: [],
       resting: [],
       posts: [],
     });
@@ -139,12 +143,55 @@ describe('fil', () => {
   it('vérifie les posts lus et accepte une année d’avant le fil', () => {
     const year = addPost(frozen, post('1'));
     expect(parseYear(structuredClone(year))).toEqual(year);
-    const { posts, resting, ...older } = frozen;
+    const { posts, resting, corrections, ...older } = frozen;
     expect(parseYear(older)).toEqual(frozen);
     for (const invalid of [{ kind: 'toString' }, { date: '2027-13-01' }, { photoId: 3 }]) {
       expect(() => parseYear({ ...year, posts: [{ ...post('1'), ...invalid }] })).toThrow('invalid');
     }
     expect(() => parseYear({ ...year, posts: [post('1'), post('1')] })).toThrow('invalid');
+  });
+});
+
+describe('corrections', () => {
+  const frozen = freeze(draft(), draft(), '2026-12-31');
+  const correction = (id: string, slogan: string) => {
+    return { id, at: `2027-0${id}-01T10:00:00.000Z`, slogan, goals: frozen.goals };
+  };
+  const apply = (year: Year, id: string, slogan: string) =>
+    correct(year, planOf(year), correction(id, slogan));
+
+  it('en permet trois, puis plus aucune', () => {
+    let year = frozen;
+    for (const id of ['1', '2', '3']) year = apply(year, id, `Slogan ${id} `);
+    expect(planOf(year).slogan).toBe('Slogan 3');
+    expect(year.slogan).toBe(frozen.slogan);
+    expect(correctionsLeft(year)).toBe(0);
+    expect(() => apply(year, '4', 'Slogan 4')).toThrow('no-corrections');
+  });
+
+  it('ne compte pas une correction sans changement', () => {
+    expect(apply(frozen, '1', ` ${frozen.slogan} `)).toBe(frozen);
+  });
+
+  it('refuse un brouillon, un texte vide, d’autres objectifs ou un plan périmé', () => {
+    const year = apply(frozen, '1', 'Nouveau');
+    expect(() => apply(draft(), '1', 'x')).toThrow('not-frozen');
+    expect(() => apply(frozen, '1', ' ')).toThrow('incomplete');
+    for (const goals of [[], [{ ...frozen.goals[0], title: ' ' }], [{ ...frozen.goals[0], id: 'z' }]]) {
+      const changed = { ...correction('1', 'x'), goals };
+      expect(() => correct(frozen, planOf(frozen), changed)).toThrow('incomplete');
+    }
+    expect(() => correct(year, planOf(frozen), correction('2', 'x'))).toThrow('changed-elsewhere');
+  });
+
+  it('réunit les corrections de deux copies, la plus récente gagne', () => {
+    const [first, second] = [apply(frozen, '1', 'Janvier'), apply(frozen, '2', 'Février')];
+    expect(planOf(restore(first, second)).slogan).toBe('Février');
+    expect(planOf(restore(second, first)).slogan).toBe('Février');
+    expect(correctionsLeft(restore(first, second))).toBe(1);
+    expect(restore(first, first)).toEqual(first);
+    expect(parseYear(structuredClone(first))).toEqual(first);
+    expect(() => parseYear({ ...first, corrections: [{ id: '1' }] })).toThrow('invalid');
   });
 });
 

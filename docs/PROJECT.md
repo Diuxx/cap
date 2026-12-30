@@ -20,7 +20,8 @@ documentation is in English.
 
 ## Product rules
 
-- A frozen year never changes. The rule belongs to the domain, not only to the interface.
+- A frozen year accepts three corrections of its texts, then never changes. Goals are neither added nor removed.
+  The rule belongs to the domain, not only to the interface.
 - What matters is moving toward goals, not finishing them: no percentage, no streak, nothing is lost.
 - The feed is private; sharing one step is a deliberate choice.
 - Never silently overwrite or delete data that cannot be read.

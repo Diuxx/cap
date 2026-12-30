@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freeze, holdButton, openAt, review, slogan, writeYear } from './cap';
+import { freeze, holdButton, openAt, openFrozen, review, slogan, writeYear } from './cap';
 
 test('prépare une année, la fige et la retrouve après un rechargement', async ({ page }) => {
   await openAt(page);
@@ -11,6 +11,9 @@ test('prépare une année, la fige et la retrouve après un rechargement', async
     'Trouver un groupe',
   ]);
   await freeze(page);
+  await expect(page.getByText(`« ${slogan} »`)).toBeVisible();
+  await expect(page.getByText('1 objectif', { exact: true })).toBeVisible();
+  await expect(page.getByText('L’important, c’est d’avancer vers eux.')).toBeVisible();
   await page.getByRole('link', { name: 'Ouvrir mon fil' }).click();
   await page.getByRole('link', { name: 'Objectifs' }).click();
   await expect(page.getByText('Figés le 30 décembre 2026')).toBeVisible();
@@ -125,7 +128,7 @@ test('ne fige que ce qui a été relu', async ({ page, context }) => {
   await other.getByRole('button', { name: 'Choisir mes objectifs' }).click();
 
   await holdButton(page).click({ delay: 1700 });
-  await expect(page.getByText('Relis-la avant de la figer')).toBeVisible();
+  await expect(page.getByText('Relis-la avant de valider')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Autre slogan');
   await expect(page).toHaveURL('/preparer/relecture');
 });
@@ -154,4 +157,37 @@ test('prévient sans rien effacer quand l’année est illisible', async ({ page
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('Rien n’a été effacé');
   expect(await edit(null)).toEqual(later);
+});
+
+test('permet trois corrections après le gel, puis aucune', async ({ page }) => {
+  await openFrozen(page);
+  await page.goto('/objectifs');
+  for (const [index, label] of ['3 restantes', '2 restantes', '1 restante'].entries()) {
+    await page.getByRole('link', { name: `Corriger (${label})` }).click();
+    await expect(page.getByRole('button', { name: 'Valider ma correction' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
+    await page.getByLabel('Mon objectif').fill(`Courir ${index + 1}`);
+    await page.getByRole('button', { name: 'Valider ma correction' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Corriger' }).click();
+    await expect(page.getByRole('heading', { name: `Courir ${index + 1}` })).toBeVisible();
+  }
+  await expect(page.getByText('Tes 3 corrections de l’année sont utilisées.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Courir 3' })).toBeVisible();
+  await page.goto('/objectifs/corriger');
+  await expect(page).toHaveURL('/objectifs');
+  await page.goto('/fil');
+  await expect(page.getByRole('button', { name: 'Courir 3' })).toBeVisible();
+});
+
+test('ne compte pas une correction abandonnée', async ({ page }) => {
+  await openFrozen(page);
+  await page.goto('/objectifs/corriger');
+  await page.getByLabel('Mon slogan').fill('Autre slogan');
+  await page.getByRole('button', { name: 'Valider ma correction' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('link', { name: 'Annuler' }).click();
+  await expect(page.getByRole('link', { name: 'Corriger (3 restantes)' })).toBeVisible();
+  await page.goto('/fil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
 });

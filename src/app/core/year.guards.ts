@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { isReady } from '../domain/year';
+import { correctionsLeft, isReady } from '../domain/year';
 import { YearStore } from './year-store';
 
 export const requireDraft: CanActivateFn = async () => {
@@ -29,4 +29,11 @@ export const requirePost: CanActivateFn = async (route) => {
   await store.load();
   const id = route.paramMap.get('id');
   return store.year().posts.some((post) => post.id === id) || router.parseUrl('/fil');
+};
+
+export const requireCorrection: CanActivateFn = async () => {
+  const store = inject(YearStore);
+  const router = inject(Router);
+  await store.load();
+  return correctionsLeft(store.year()) > 0 || router.parseUrl('/objectifs');
 };

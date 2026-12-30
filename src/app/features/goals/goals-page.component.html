@@ -32,4 +32,11 @@
       </footer>
     </article>
   }
+  @if (left()) {
+    <a class="nz-button nz-button-secondary" routerLink="/objectifs/corriger">
+      <svg capIcon="pencil"></svg>Corriger ({{ left() }} {{ left() > 1 ? 'restantes' : 'restante' }})
+    </a>
+  } @else {
+    <p class="hint">Tes 3 corrections de l’année sont utilisées.</p>
+  }
 </div>

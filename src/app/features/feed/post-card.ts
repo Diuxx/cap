@@ -21,7 +21,7 @@ export class PostCard {
   protected readonly kind = computed(() => kinds[this.post().kind]);
   protected readonly date = computed(() => formatRecentDate(this.post().date, toLocalDate(new Date())));
   protected readonly goal = computed(
-    () => this.store.year().goals.find((goal) => goal.id === this.post().goalId)?.title,
+    () => this.store.plan().goals.find((goal) => goal.id === this.post().goalId)?.title,
   );
 
   protected toggleKept() {

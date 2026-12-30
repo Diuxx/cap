@@ -8,6 +8,7 @@ const year: Year = {
   slogan: 'Oser',
   goals: [{ id: 'a', title: 'Courir', lines: [] }],
   frozenOn: '2027-01-01',
+  corrections: [],
   resting: [],
   posts: [
     { id: '1', goalId: 'a', kind: 'step', date: '2027-02-07', text: '5 km', photoId: 'p', kept: false },

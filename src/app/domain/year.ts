@@ -1,6 +1,13 @@
 import { isLocalDate } from './local-date';
 
-export const limits = { goals: 5, slogan: 60, title: 70, lines: 1000, post: 500 } as const;
+export const limits = {
+  goals: 5,
+  slogan: 60,
+  title: 70,
+  lines: 1000,
+  post: 500,
+  corrections: 3,
+} as const;
 const format = 1;
 /** À partir de novembre, on prépare l'année suivante. */
 const firstPlanningMonth = 10;
@@ -32,13 +39,29 @@ export interface Post {
   readonly kept: boolean;
 }
 
-export interface Year {
-  readonly format: typeof format;
-  readonly year: number;
+/** Le slogan et les objectifs : ce que le gel fixe. */
+export interface Plan {
   readonly slogan: string;
   readonly goals: readonly Goal[];
-  /** Date locale du gel, ou null pour un brouillon. Ensuite, le slogan et les objectifs ne changent plus. */
+}
+
+/**
+ * Nouveau slogan et mêmes objectifs, reformulés après le gel. Chaque correction est gardée en
+ * entier : deux appareils pourront réunir les leurs, et la plus récente s'applique.
+ */
+export interface Correction extends Plan {
+  readonly id: string;
+  /** Instant de la correction, au format ISO. */
+  readonly at: string;
+}
+
+export interface Year extends Plan {
+  readonly format: typeof format;
+  readonly year: number;
+  /** Date locale du gel, ou null pour un brouillon. Ensuite, seules des corrections sont possibles. */
   readonly frozenOn: string | null;
+  /** De la plus ancienne à la plus récente. `slogan` et `goals` restent ceux du gel. */
+  readonly corrections: readonly Correction[];
   /** Objectifs au repos : à part, car les objectifs eux-mêmes sont figés. */
   readonly resting: readonly string[];
   readonly posts: readonly Post[];
@@ -51,6 +74,7 @@ type YearErrorCode =
   | 'too-many-goals'
   | 'changed-elsewhere'
   | 'missing'
+  | 'no-corrections'
   | 'other-year'
   | 'invalid';
 
@@ -61,7 +85,16 @@ export class YearError extends Error {
 }
 
 export function emptyYear(year: number): Year {
-  return { format, year, slogan: '', goals: [], frozenOn: null, resting: [], posts: [] };
+  return {
+    format,
+    year,
+    slogan: '',
+    goals: [],
+    frozenOn: null,
+    corrections: [],
+    resting: [],
+    posts: [],
+  };
 }
 
 export function planningYear(today: Date) {
@@ -91,15 +124,15 @@ export function removeGoal(year: Year, id: string): Year {
 }
 
 /** L'année telle qu'elle sera figée : textes nettoyés, objectifs sans titre retirés. */
-export function tidy(year: Year): Year {
-  const goals = year.goals
+export function tidy<T extends Plan>(plan: T): T {
+  const goals = plan.goals
     .map((goal) => ({
       id: goal.id,
       title: goal.title.trim(),
       lines: goal.lines.map((line) => line.trim()).filter(Boolean),
     }))
     .filter((goal) => goal.title);
-  return { ...year, slogan: year.slogan.trim(), goals };
+  return { ...plan, slogan: plan.slogan.trim(), goals };
 }
 
 export function isReady(year: Year) {
@@ -115,6 +148,39 @@ export function freeze(stored: Year, reviewed: Year, today: string): Year {
     throw new YearError('changed-elsewhere');
   if (!isReady(content)) throw new YearError('incomplete');
   return { ...content, frozenOn: today };
+}
+
+/** Le slogan et les objectifs en vigueur, corrections comprises. */
+export function planOf(year: Year): Plan {
+  const { slogan, goals } = year.corrections.at(-1) ?? year;
+  return { slogan, goals };
+}
+
+export function correctionsLeft(year: Year) {
+  // Deux appareils hors ligne peuvent dépasser la limite ensemble : il n'en reste alors aucune.
+  return Math.max(0, limits.corrections - year.corrections.length);
+}
+
+export function isSamePlan(a: Plan, b: Plan) {
+  const text = ({ slogan, goals }: Plan) =>
+    JSON.stringify([slogan, goals.map(({ id, title, lines }) => [id, title, lines])]);
+  return text(tidy(a)) === text(tidy(b));
+}
+
+/**
+ * Corrige le slogan ou les textes des objectifs, à partir de `previous`, le plan vu à l'écran.
+ * Les objectifs restent les mêmes, car des posts leur sont liés.
+ */
+export function correct(year: Year, previous: Plan, correction: Correction): Year {
+  requireFrozen(year);
+  const current = planOf(year);
+  if (!isSamePlan(current, previous)) throw new YearError('changed-elsewhere');
+  if (!correctionsLeft(year)) throw new YearError('no-corrections');
+  const next = tidy(correction);
+  const ids = (plan: Plan) => plan.goals.map((goal) => goal.id).join();
+  if (!next.slogan || ids(next) !== ids(current)) throw new YearError('incomplete');
+  // Ne rien changer ne doit pas coûter une correction.
+  return isSamePlan(current, next) ? year : { ...year, corrections: [...year.corrections, next] };
 }
 
 /** Dates permises pour un post : dès le gel ou le 1er janvier, jamais dans le futur. */
@@ -162,12 +228,14 @@ export function setResting(year: Year, goalId: string, resting: boolean): Year {
 export function restore(stored: Year, exported: Year): Year {
   requireFrozen(exported);
   if (!stored.frozenOn) return exported;
-  const identity = ({ year, slogan, goals }: Year) =>
-    JSON.stringify([year, slogan, goals.map(({ id, title, lines }) => [id, title, lines])]);
-  if (identity(stored) !== identity(exported)) throw new YearError('other-year');
+  if (stored.year !== exported.year || !isSamePlan(stored, exported)) throw new YearError('other-year');
   const known = new Set(stored.posts.map((post) => post.id));
+  const corrections = [...stored.corrections, ...exported.corrections]
+    .filter(({ id }, index, all) => all.findIndex((other) => other.id === id) === index)
+    .sort((a, b) => a.at.localeCompare(b.at));
   return {
     ...stored,
+    corrections,
     posts: [...stored.posts, ...exported.posts.filter((post) => !known.has(post.id))],
   };
 }
@@ -175,20 +243,22 @@ export function restore(stored: Year, exported: Year): Year {
 /** Vérifie une année lue sur l'appareil ou dans un export. Une donnée inconnue est refusée, jamais corrigée. */
 export function parseYear(value: unknown): Year {
   if (!isRecord(value) || value['format'] !== format) throw new YearError('invalid');
-  // Une année préparée avant l'arrivée du fil n'a ni posts ni repos.
-  const { year, slogan, goals, frozenOn, resting = [], posts = [] } = value;
+  // Une année préparée avant l'arrivée du fil n'a ni posts, ni repos, ni corrections.
+  const { year, slogan, goals, frozenOn, corrections = [], resting = [], posts = [] } = value;
   const valid =
     Number.isInteger(year) &&
     typeof slogan === 'string' &&
     Array.isArray(goals) &&
     goals.every(isGoal) &&
     (frozenOn === null || isLocalDate(frozenOn)) &&
+    Array.isArray(corrections) &&
+    corrections.every(isCorrection) &&
     isStringList(resting) &&
     Array.isArray(posts) &&
     posts.every(isPost) &&
     new Set(posts.map((post) => post.id)).size === posts.length;
   if (!valid) throw new YearError('invalid');
-  return { ...value, resting, posts } as unknown as Year;
+  return { ...value, corrections, resting, posts } as unknown as Year;
 }
 
 function requireDraft(year: Year) {
@@ -210,6 +280,17 @@ function isGoal(value: unknown) {
     typeof value['id'] === 'string' &&
     typeof value['title'] === 'string' &&
     isStringList(value['lines'])
+  );
+}
+
+function isCorrection(value: unknown) {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['at'] === 'string' &&
+    typeof value['slogan'] === 'string' &&
+    Array.isArray(value['goals']) &&
+    value['goals'].every(isGoal)
   );
 }
 

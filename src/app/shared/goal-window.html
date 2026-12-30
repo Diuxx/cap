@@ -1,0 +1,47 @@
+<div class="goal-window-bar" [class.folded]="!unfolded()" (click)="unfold()">
+  <h2 [id]="'goal-' + goal().id">{{ heading() }}</h2>
+  <div>
+    <button
+      class="nz-button nz-button-ghost nz-icon-button"
+      type="button"
+      [attr.aria-label]="(unfolded() ? 'Replier' : 'Déplier') + ' l’objectif ' + number()"
+      [attr.aria-expanded]="unfolded()"
+      (click)="toggle(); $event.stopPropagation()"
+    >
+      <svg [capIcon]="unfolded() ? 'chevron-up' : 'chevron-down'"></svg>
+    </button>
+    @if (removable()) {
+      <button
+        class="nz-button nz-button-ghost nz-icon-button"
+        type="button"
+        [attr.aria-label]="'Supprimer l’objectif ' + number()"
+        (click)="removed.emit(); $event.stopPropagation()"
+      >
+        <svg capIcon="trash-2"></svg>
+      </button>
+    }
+  </div>
+</div>
+@if (unfolded()) {
+  <div class="nz-form-panel field" role="group" [attr.aria-labelledby]="'goal-' + goal().id">
+    <label [for]="'title-' + goal().id">Mon objectif</label>
+    <input
+      #title
+      autocomplete="off"
+      placeholder="Apprendre la guitare"
+      [id]="'title-' + goal().id"
+      [attr.maxlength]="limits.title"
+      [value]="goal().title"
+      (input)="changed.emit({ title: title.value })"
+    />
+    <label [for]="'lines-' + goal().id">Grandes lignes, une par ligne</label>
+    <textarea
+      #lines
+      rows="3"
+      [id]="'lines-' + goal().id"
+      [attr.maxlength]="limits.lines"
+      [value]="goal().lines.join('\n')"
+      (input)="changed.emit({ lines: lines.value.split('\n') })"
+    ></textarea>
+  </div>
+}

@@ -20,7 +20,9 @@ export class FeedPage {
   /** Objectif choisi, dans l'adresse. */
   readonly objectif = input<string>();
   private readonly router = inject(Router);
-  protected readonly year = inject(YearStore).year;
+  private readonly store = inject(YearStore);
+  protected readonly year = this.store.year;
+  protected readonly plan = this.store.plan;
   protected readonly altitude = computed(() => altitudeOf(this.year().posts));
   protected readonly posts = computed(() => {
     const goalId = this.objectif();

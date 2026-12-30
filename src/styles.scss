@@ -572,12 +572,12 @@ cap-climb {
 .frozen {
   position: relative;
   display: grid;
-  align-content: end;
-  justify-items: center;
-  gap: 18px;
+  // Le texte du haut reste sur le ciel sombre, celui du bas sur la colline sombre.
+  align-content: space-between;
+  gap: 200px;
   box-sizing: border-box;
   min-height: 100dvh;
-  padding: 28px 24px calc(40px + env(safe-area-inset-bottom, 0px));
+  padding: calc(64px + env(safe-area-inset-top, 0px)) 24px calc(40px + env(safe-area-inset-bottom, 0px));
   overflow: hidden;
   background: var(--color-scene-background);
   color: var(--color-scene-text);
@@ -589,13 +589,20 @@ cap-climb {
     inset: auto 0 0;
     z-index: -1;
     width: 100%;
-    height: 78%;
+    height: 400px;
+    // Sur un écran large, le paysage grandit au-delà de sa boîte au lieu d'être coupé net.
+    overflow: visible;
   }
 
-  h1,
-  p {
+  > div {
+    display: grid;
+    gap: 16px;
+    justify-items: center;
+  }
+
+  :is(h1, p) {
     margin: 0;
-    max-width: 26ch;
+    max-width: 28ch;
     text-wrap: balance;
   }
 
@@ -605,7 +612,16 @@ cap-climb {
   }
 
   p {
-    font-size: 19px;
+    font-size: 18px;
+  }
+
+  .frozen-slogan {
+    max-width: 18ch;
+    color: var(--color-scene-sun);
+    font-size: 32px;
+    font-weight: 650;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
   .nz-button {

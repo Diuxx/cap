@@ -12,11 +12,12 @@ import { RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
 import { addGoal, changeGoal, Goal, isReady, limits, removeGoal } from '../../domain/year';
 import { Dialog } from '../../shared/dialog';
+import { GoalWindow } from '../../shared/goal-window';
 import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'cap-draft-goals-page',
-  imports: [RouterLink, Dialog, Icon],
+  imports: [RouterLink, Dialog, GoalWindow, Icon],
   templateUrl: './draft-goals-page.component.html',
 })
 export class DraftGoalsPage {
@@ -43,16 +44,8 @@ export class DraftGoalsPage {
     this.afterRender(() => this.element.querySelector('input')?.focus());
   }
 
-  protected toggle(id: string) {
-    this.opened.update((opened) => (opened === id ? null : id));
-  }
-
-  protected rename(id: string, title: string) {
-    this.store.change((year) => changeGoal(year, id, { title }));
-  }
-
-  protected writeLines(id: string, text: string) {
-    this.store.change((year) => changeGoal(year, id, { lines: text.split('\n') }));
+  protected change(id: string, changes: Partial<Goal>) {
+    this.store.change((year) => changeGoal(year, id, changes));
   }
 
   protected remove(id: string) {

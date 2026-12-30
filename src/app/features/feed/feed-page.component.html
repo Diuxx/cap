@@ -1,6 +1,6 @@
 <div class="page">
   <section class="hero">
-    <h1>{{ year().slogan }}</h1>
+    <h1>{{ plan().slogan }}</h1>
     <p>
       <strong>{{ altitude().toLocaleString('fr-FR') }} m</strong> montés en {{ year().year }}
     </p>
@@ -10,7 +10,7 @@
     <button class="nz-chip" type="button" [attr.aria-pressed]="!objectif()" (click)="filter(null)">
       Tout
     </button>
-    @for (goal of year().goals; track goal.id) {
+    @for (goal of plan().goals; track goal.id) {
       <button
         class="nz-chip"
         type="button"

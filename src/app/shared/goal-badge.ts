@@ -11,10 +11,12 @@ const toneCount = 5;
 })
 export class GoalBadge {
   readonly goalId = input.required<string>({ alias: 'capGoalBadge' });
-  private readonly goals = inject(YearStore).year().goals;
-  private readonly index = computed(() => this.goals.findIndex((goal) => goal.id === this.goalId()));
+  private readonly plan = inject(YearStore).plan;
+  private readonly index = computed(() =>
+    this.plan().goals.findIndex((goal) => goal.id === this.goalId()),
+  );
   protected readonly tone = computed(() => Math.max(0, this.index()) % toneCount);
   protected readonly initial = computed(() =>
-    [...(this.goals[this.index()]?.title ?? '?')][0].toUpperCase(),
+    [...(this.plan().goals[this.index()]?.title ?? '?')][0].toUpperCase(),
   );
 }

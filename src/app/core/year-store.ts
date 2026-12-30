@@ -1,7 +1,7 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { toLocalDate } from '../domain/local-date';
-import { emptyYear, freeze, planningYear, restore, Year, YearError } from '../domain/year';
+import { emptyYear, freeze, planningYear, planOf, restore, Year, YearError } from '../domain/year';
 import { Notifications } from './notifications';
 import { PhotoChanges, YearStorage } from './year-storage';
 
@@ -13,6 +13,8 @@ export class YearStore {
   private readonly router = inject(Router);
   private readonly state = signal(emptyYear(planningYear(new Date())));
   readonly year = this.state.asReadonly();
+  /** Slogan et objectifs en vigueur, corrections comprises. */
+  readonly plan = computed(() => planOf(this.state()));
   readonly unreadable = signal(false);
   private loading: Promise<void> | undefined;
   private writes = Promise.resolve();
@@ -91,6 +93,10 @@ export class YearStore {
       await this.open();
       return this.notifications.show('Ce post a été supprimé dans un autre onglet.');
     }
+    if (code === 'no-corrections') {
+      await this.open();
+      return this.notifications.show('Tes 3 corrections de l’année sont déjà utilisées.');
+    }
     if (code !== 'frozen' && code !== 'changed-elsewhere') {
       console.error('Année non enregistrée :', error);
       const message = 'Ce changement n’est pas enregistré sur cet appareil.';
@@ -102,7 +108,7 @@ export class YearStore {
       await this.router.navigateByUrl('/fil');
       this.notifications.show('Cette année a déjà été figée dans un autre onglet.');
     } else {
-      this.notifications.show('Ton année a changé dans un autre onglet. Relis-la avant de la figer.');
+      this.notifications.show('Ton année a changé dans un autre onglet. Relis-la avant de valider.');
     }
   }
 }

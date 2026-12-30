@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
 import { altitudeOf, newestFirst } from '../../domain/climb';
 import { formatLocalDate, formatRecentDate, toLocalDate } from '../../domain/local-date';
-import { setResting } from '../../domain/year';
+import { correctionsLeft, setResting } from '../../domain/year';
 import { GoalCard } from '../../shared/goal-card';
 import { Icon } from '../../shared/icon';
 import { vow } from '../../shared/vow';
@@ -18,8 +18,9 @@ export class GoalsPage {
   protected readonly year = this.store.year;
   protected readonly frozenOn = computed(() => formatLocalDate(this.year().frozenOn!));
   protected readonly vow = vow;
+  protected readonly left = computed(() => correctionsLeft(this.year()));
   protected readonly goals = computed(() =>
-    this.year().goals.map((goal) => {
+    this.store.plan().goals.map((goal) => {
       const posts = this.year().posts.filter((post) => post.goalId === goal.id);
       return { goal, resting: this.year().resting.includes(goal.id), summary: summarize(posts) };
     }),
