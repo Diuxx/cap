@@ -12,12 +12,12 @@ function pagesOf(list: readonly Route[]): Route[] {
 describe('routes', () => {
   it('donne un titre à chaque page', () => {
     const pages = pagesOf(routes);
-    expect(pages).toHaveLength(5);
+    expect(pages).toHaveLength(9);
     for (const page of pages) expect(page.title).toBeTruthy();
   });
 
-  it('renvoie la racine et une adresse inconnue vers les objectifs', () => {
-    expect(routes[0]).toMatchObject({ path: '', pathMatch: 'full', redirectTo: 'objectifs' });
-    expect(routes.at(-1)).toMatchObject({ path: '**', redirectTo: 'objectifs' });
+  it('renvoie la racine et une adresse inconnue vers le fil', () => {
+    expect(routes[0]).toMatchObject({ path: '', pathMatch: 'full', redirectTo: 'fil' });
+    expect(routes.at(-1)).toMatchObject({ path: '**', redirectTo: 'fil' });
   });
 });

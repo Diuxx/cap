@@ -1,0 +1,41 @@
+<div class="page">
+  <section class="hero">
+    <h1>{{ year().slogan }}</h1>
+    <p>
+      <strong>{{ altitude().toLocaleString('fr-FR') }} m</strong> montés en {{ year().year }}
+    </p>
+    <cap-climb [altitude]="altitude()" />
+  </section>
+  <div class="nz-chip-list nz-chip-list-scroll" role="group" aria-label="Filtrer par objectif">
+    <button class="nz-chip" type="button" [attr.aria-pressed]="!objectif()" (click)="filter(null)">
+      Tout
+    </button>
+    @for (goal of year().goals; track goal.id) {
+      <button
+        class="nz-chip"
+        type="button"
+        [attr.aria-pressed]="objectif() === goal.id"
+        (click)="filter(goal.id)"
+      >
+        {{ goal.title }}
+      </button>
+    }
+  </div>
+  @for (post of posts(); track post.id) {
+    <article [capPost]="post"></article>
+    @if ($index === memoryPosition) {
+      @if (memory(); as memory) {
+        <aside class="nz-panel memory">
+          <h2><svg capIcon="history"></svg>Le {{ memory.date }}, tu écrivais</h2>
+          <p class="post-text">{{ memory.text }}</p>
+        </aside>
+      }
+    }
+  } @empty {
+    <section class="nz-panel empty">
+      <h2>Rien encore, et c’est normal</h2>
+      <p>Un petit pas vaut déjà 20 m. Même « j’y ai repensé » compte.</p>
+      <a class="nz-button nz-button-primary" routerLink="/poster">Poster un premier pas</a>
+    </section>
+  }
+</div>

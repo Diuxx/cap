@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { formatLocalDate, toLocalDate } from './local-date';
+import { formatLocalDate, formatRecentDate, isLocalDate, toLocalDate } from './local-date';
 import {
   addGoal,
+  addPost,
   changeGoal,
+  changePost,
   emptyYear,
   freeze,
   isReady,
   limits,
   parseYear,
   planningYear,
+  Post,
+  postDates,
   removeGoal,
+  removePost,
+  restore,
+  setResting,
   setSlogan,
   Year,
 } from './year';
@@ -48,6 +55,8 @@ describe('année', () => {
       slogan: 'Oser commencer petit',
       goals: [{ id: 'a', title: 'Courir', lines: ['Deux fois par semaine'] }],
       frozenOn: '2026-12-31',
+      resting: [],
+      posts: [],
     });
   });
 
@@ -76,7 +85,80 @@ describe('année', () => {
   });
 });
 
+describe('fil', () => {
+  const frozen = freeze(draft(), draft(), '2026-12-31');
+  const post = (id: string, changes: Partial<Post> = {}): Post => ({
+    ...{ id, goalId: 'a', kind: 'step', date: '2027-02-07', text: '5 km', photoId: null, kept: false },
+    ...changes,
+  });
+
+  it('ajoute, change et retire un post', () => {
+    let year = addPost(addPost(frozen, post('1')), post('2'));
+    year = changePost(year, '1', { text: '6 km', kept: true });
+    expect(year.posts[0]).toEqual(post('1', { text: '6 km', kept: true }));
+    const removed = removePost(year, '1');
+    expect(removed.posts.map(({ id }) => id)).toEqual(['2']);
+    expect(addPost(removed, year.posts[0], 0)).toEqual(year);
+  });
+
+  it('refuse un post vide, orphelin, en double ou avant le gel', () => {
+    expect(() => addPost(frozen, post('1', { text: ' ' }))).toThrow('invalid');
+    expect(() => addPost(frozen, post('1', { goalId: 'z' }))).toThrow('invalid');
+    expect(() => addPost(frozen, post('1', { date: '2027-02-30' }))).toThrow('invalid');
+    expect(() => addPost(addPost(frozen, post('1')), post('1'))).toThrow('invalid');
+    expect(() => addPost(draft(), post('1'))).toThrow('not-frozen');
+    expect(() => changePost(frozen, '1', { text: 'x' })).toThrow('missing');
+    expect(addPost(frozen, post('1', { text: '', photoId: 'p' })).posts).toHaveLength(1);
+  });
+
+  it('met un objectif au repos sans toucher aux objectifs figés', () => {
+    const resting = setResting(setResting(frozen, 'a', true), 'a', true);
+    expect(resting.resting).toEqual(['a']);
+    expect(resting.goals).toEqual(frozen.goals);
+    expect(setResting(resting, 'a', false).resting).toEqual([]);
+  });
+
+  it('borne la date d’un post', () => {
+    expect(postDates(frozen, '2026-12-31')).toEqual({ min: '2026-12-31', max: '2026-12-31' });
+    expect(postDates(frozen, '2027-06-18')).toEqual({ min: '2026-12-31', max: '2027-06-18' });
+    expect(postDates(frozen, '2028-01-05').max).toBe('2027-12-31');
+    expect(postDates({ ...frozen, frozenOn: '2027-03-01' }, '2027-06-18').min).toBe('2027-01-01');
+  });
+
+  it('restaure un export sans perdre les posts de l’appareil', () => {
+    const exported = addPost(addPost(frozen, post('1')), post('2'));
+    expect(restore(emptyYear(2027), exported)).toEqual(exported);
+    const stored = addPost(addPost(frozen, post('2', { text: 'plus récent' })), post('3'));
+    const restored = restore(stored, exported);
+    expect(restored.posts.map(({ id }) => id)).toEqual(['2', '3', '1']);
+    expect(restored.posts[0].text).toBe('plus récent');
+    expect(() => restore({ ...stored, slogan: 'Autre' }, exported)).toThrow('other-year');
+    expect(() => restore(stored, draft())).toThrow('not-frozen');
+  });
+
+  it('vérifie les posts lus et accepte une année d’avant le fil', () => {
+    const year = addPost(frozen, post('1'));
+    expect(parseYear(structuredClone(year))).toEqual(year);
+    const { posts, resting, ...older } = frozen;
+    expect(parseYear(older)).toEqual(frozen);
+    for (const invalid of [{ kind: 'toString' }, { date: '2027-13-01' }, { photoId: 3 }]) {
+      expect(() => parseYear({ ...year, posts: [{ ...post('1'), ...invalid }] })).toThrow('invalid');
+    }
+    expect(() => parseYear({ ...year, posts: [post('1'), post('1')] })).toThrow('invalid');
+  });
+});
+
 describe('date locale', () => {
+  it('reconnaît un vrai jour et le dit simplement', () => {
+    expect(isLocalDate('2028-02-29')).toBe(true);
+    expect(isLocalDate('2027-02-29')).toBe(false);
+    expect(formatRecentDate('2027-06-18', '2027-06-18')).toBe('aujourd’hui');
+    expect(formatRecentDate('2027-06-17', '2027-06-18')).toBe('hier');
+    expect(formatRecentDate('2027-06-13', '2027-06-18')).toBe('il y a 5 jours');
+    expect(formatRecentDate('2027-02-01', '2027-06-18')).toBe('le 1er février');
+    expect(formatRecentDate('2026-12-30', '2027-06-18')).toBe('le 30 décembre 2026');
+  });
+
   it('garde le jour du calendrier', () => {
     expect(toLocalDate(new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
     expect(formatLocalDate('2027-01-01')).toBe('1er janvier 2027');

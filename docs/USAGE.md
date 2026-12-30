@@ -21,8 +21,15 @@ The browser tests need Chromium: run `npx playwright install chromium` once, or 
 ## Data
 
 A year is stored in this browser's IndexedDB, separately for each address and port. There is no copy elsewhere
-yet: clearing the site data permanently deletes it. When a year is frozen, Cap asks the browser to keep its
+yet: clearing the site data permanently deletes it.
+**Exporter**, in the year screen, downloads `cap-<year>.json` with the posts and photos, in plain text. When a year is frozen, Cap asks the browser to keep its
 data; the browser may refuse.
+
+**Importer** adds missing posts back, including deleted ones, and keeps the device's version of the others. It refuses
+a year whose slogan or goals differ. The first screen of a blank device can also start from an export.
+
+Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
+feed can no longer be opened: export it before December 31.
 
 There is no way to unfreeze a year. To start again during development, clear the site data.
 

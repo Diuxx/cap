@@ -1,11 +1,35 @@
 <div class="page">
-  <p class="field-title">Mon cap {{ year().year }}</p>
-  <h1>{{ year().slogan }}</h1>
+  <h1>Mes objectifs {{ year().year }}</h1>
   <div class="vow">
     <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
     <p>{{ vow }}</p>
   </div>
-  @for (goal of year().goals; track goal.id) {
-    <article [capGoal]="goal"></article>
+  @for (item of goals(); track item.goal.id) {
+    <article [capGoal]="item.goal" [class.resting]="item.resting">
+      <p class="hint">
+        @if (item.resting) {
+          Au repos. Tout ce que tu as monté reste acquis.
+        }
+        {{ item.summary }}
+      </p>
+      <footer>
+        <a
+          class="nz-button nz-button-ghost"
+          routerLink="/fil"
+          [queryParams]="{ objectif: item.goal.id }"
+          [attr.aria-label]="'Voir le fil : ' + item.goal.title"
+        >
+          <svg capIcon="message-square"></svg>Voir le fil
+        </a>
+        <button
+          class="nz-button nz-button-ghost"
+          type="button"
+          (click)="setResting(item.goal.id, !item.resting)"
+        >
+          <svg [capIcon]="item.resting ? 'play' : 'pause'"></svg>
+          {{ item.resting ? 'Reprendre' : 'Laisser reposer' }}
+        </button>
+      </footer>
+    </article>
   }
 </div>

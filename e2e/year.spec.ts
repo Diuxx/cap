@@ -11,15 +11,17 @@ test('prépare une année, la fige et la retrouve après un rechargement', async
     'Trouver un groupe',
   ]);
   await freeze(page);
-  await page.getByRole('link', { name: 'Voir mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Ouvrir mon fil' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
   await expect(page.getByText('Figés le 30 décembre 2026')).toBeVisible();
 
-  await page.reload();
+  await page.goto('/fil');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+  await page.goto('/objectifs');
   await expect(page.getByRole('heading', { name: 'Courir un semi-marathon' })).toBeVisible();
   for (const path of ['/preparer', '/preparer/objectifs', '/preparer/relecture']) {
     await page.goto(path);
-    await expect(page).toHaveURL('/objectifs');
+    await expect(page).toHaveURL('/fil');
   }
   // L'année figée en décembre s'ouvre encore une fois l'année commencée.
   await openAt(page, '2027-06-18T10:00:00');
@@ -51,16 +53,48 @@ test('se fige au clavier en deux appuis', async ({ page }) => {
   await expect(page).toHaveURL('/fige');
 });
 
-test('ajoute jusqu’à cinq objectifs et en retire', async ({ page }) => {
+test('replie un objectif quand on passe au suivant et le déplie à la demande', async ({ page }) => {
+  await openAt(page);
+  await writeYear(page);
+  await page.getByRole('button', { name: 'Ajouter un objectif' }).click();
+  await expect(page.getByLabel('Mon objectif')).toHaveCount(1);
+  await expect(page.getByLabel('Mon objectif')).toBeFocused();
+  await expect(page.getByLabel('Mon objectif')).toHaveValue('');
+  const title = page.getByRole('heading', { name: 'Courir un semi-marathon' });
+  await expect(title).toBeVisible();
+  const [bar, text] = [await title.locator('..').boundingBox(), await title.boundingBox()];
+  expect(text!.x + text!.width / 2).toBeCloseTo(bar!.x + bar!.width / 2, 0);
+
+  await page.getByRole('button', { name: 'Déplier l’objectif 1' }).click();
+  await expect(page.getByLabel('Mon objectif')).toHaveValue('Courir un semi-marathon');
+  await expect(page.getByRole('heading', { name: 'Objectif 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Replier l’objectif 1' }).click();
+  await expect(page.getByLabel('Mon objectif')).toBeHidden();
+  await title.click();
+  await expect(page.getByLabel('Mon objectif')).toHaveValue('Courir un semi-marathon');
+});
+
+test('ajoute jusqu’à cinq objectifs et confirme une suppression', async ({ page }) => {
   await openAt(page);
   await writeYear(page);
   const add = page.getByRole('button', { name: 'Ajouter un objectif' });
+  const bars = page.getByRole('button', { name: /plier l’objectif/ });
   for (let i = 0; i < 4; i++) await add.click();
   await expect(add).toBeHidden();
-  await expect(page.locator('input').last()).toBeFocused();
-  await page.getByRole('button', { name: 'Retirer l’objectif 5' }).click();
-  await expect(add).toBeVisible();
-  await expect(page.locator('input')).toHaveCount(4);
+  await expect(bars).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Supprimer l’objectif 1' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Supprimer cet objectif ?' });
+  await expect(dialog).toContainText('« Courir un semi-marathon »');
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bars).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Supprimer l’objectif 5' }).click();
+  await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bars).toHaveCount(4);
+  await expect(add).toBeFocused();
   await review(page);
   await expect(page.getByRole('article')).toHaveCount(1);
 });
@@ -74,8 +108,9 @@ test('refuse de changer une année figée dans un autre onglet', async ({ page, 
   await freeze(other);
 
   await page.getByLabel('Grandes lignes, une par ligne').fill('Trop tard');
-  await expect(page).toHaveURL('/objectifs');
+  await expect(page).toHaveURL('/fil');
   await expect(page.getByText('déjà été figée dans un autre onglet')).toBeVisible();
+  await page.goto('/objectifs');
   await expect(page.getByText('Trouver un groupe')).toBeVisible();
   await expect(page.getByText('Trop tard')).toBeHidden();
 });

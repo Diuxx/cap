@@ -1,0 +1,35 @@
+<header>
+  <span [capGoalBadge]="post().goalId"></span>
+  <div>
+    <h2>{{ goal() }}</h2>
+    <p class="hint">{{ kind().label }}, {{ date() }}</p>
+  </div>
+  <strong>+{{ kind().meters }} m</strong>
+</header>
+@if (post().text) {
+  <p class="post-text">{{ post().text }}</p>
+}
+@if (post().photoId; as photoId) {
+  <cap-post-photo [photoId]="photoId" />
+}
+<footer>
+  <button
+    class="nz-button nz-button-ghost"
+    type="button"
+    [attr.aria-pressed]="post().kept"
+    (click)="toggleKept()"
+  >
+    <svg capIcon="heart"></svg>Garder
+  </button>
+  <a class="nz-button nz-button-ghost" [routerLink]="['/poster', post().id]">
+    <svg capIcon="pencil"></svg>Modifier
+  </a>
+  <button
+    class="nz-button nz-button-ghost nz-icon-button"
+    type="button"
+    aria-label="Supprimer ce post"
+    (click)="remove()"
+  >
+    <svg capIcon="trash-2"></svg>
+  </button>
+</footer>

@@ -5,42 +5,66 @@
   <h1>Vers quoi <span class="nowrap">veux-tu</span> avancer ?</h1>
   <p>De un à cinq objectifs, avec leurs grandes lignes.</p>
   @for (goal of year().goals; track goal.id) {
-    <section class="nz-panel nz-form-panel field">
-      <div class="field-head">
-        <label [for]="'title-' + goal.id">Objectif {{ $index + 1 }}</label>
-        @if (year().goals.length > 1) {
+    <section class="nz-panel goal-window">
+      <div
+        class="goal-window-bar"
+        [class.folded]="opened() !== goal.id"
+        (click)="opened() !== goal.id && opened.set(goal.id)"
+      >
+        <h2 [id]="'goal-' + goal.id">
+          {{ (opened() !== goal.id && goal.title.trim()) || 'Objectif ' + ($index + 1) }}
+        </h2>
+        <div>
           <button
             class="nz-button nz-button-ghost nz-icon-button"
             type="button"
-            [attr.aria-label]="'Retirer l’objectif ' + ($index + 1)"
-            (click)="remove(goal.id)"
+            [attr.aria-label]="
+              (opened() === goal.id ? 'Replier' : 'Déplier') + ' l’objectif ' + ($index + 1)
+            "
+            [attr.aria-expanded]="opened() === goal.id"
+            (click)="toggle(goal.id); $event.stopPropagation()"
           >
-            <svg capIcon="trash-2"></svg>
+            <svg [capIcon]="opened() === goal.id ? 'chevron-up' : 'chevron-down'"></svg>
           </button>
-        }
+          @if (year().goals.length > 1) {
+            <button
+              class="nz-button nz-button-ghost nz-icon-button"
+              type="button"
+              [attr.aria-label]="'Supprimer l’objectif ' + ($index + 1)"
+              (click)="removing.set(goal); $event.stopPropagation()"
+            >
+              <svg capIcon="trash-2"></svg>
+            </button>
+          }
+        </div>
       </div>
-      <input
-        #title
-        autocomplete="off"
-        placeholder="Apprendre la guitare"
-        [id]="'title-' + goal.id"
-        [attr.maxlength]="limits.title"
-        [value]="goal.title"
-        (input)="rename(goal.id, title.value)"
-      />
-      <label [for]="'lines-' + goal.id">Grandes lignes, une par ligne</label>
-      <textarea
-        #lines
-        rows="3"
-        [id]="'lines-' + goal.id"
-        [attr.maxlength]="limits.lines"
-        [value]="goal.lines.join('\n')"
-        (input)="writeLines(goal.id, lines.value)"
-      ></textarea>
+      @if (opened() === goal.id) {
+        <div class="nz-form-panel field" role="group" [attr.aria-labelledby]="'goal-' + goal.id">
+          <label [for]="'title-' + goal.id">Mon objectif</label>
+          <input
+            #title
+            autocomplete="off"
+            placeholder="Apprendre la guitare"
+            [id]="'title-' + goal.id"
+            [attr.maxlength]="limits.title"
+            [value]="goal.title"
+            (input)="rename(goal.id, title.value)"
+          />
+          <label [for]="'lines-' + goal.id">Grandes lignes, une par ligne</label>
+          <textarea
+            #lines
+            rows="3"
+            [id]="'lines-' + goal.id"
+            [attr.maxlength]="limits.lines"
+            [value]="goal.lines.join('\n')"
+            (input)="writeLines(goal.id, lines.value)"
+          ></textarea>
+        </div>
+      }
     </section>
   }
   @if (year().goals.length < limits.goals) {
-    <button class="nz-button nz-button-secondary" type="button" (click)="add()">
+    <button #addButton class="nz-button nz-button-secondary" type="button" (click)="add()">
       <svg capIcon="plus"></svg>Ajouter un objectif
     </button>
   }
@@ -52,3 +76,22 @@
     <p class="hint">Un slogan et un objectif nommé suffisent pour continuer.</p>
   }
 </div>
+@if (removing(); as goal) {
+  <cap-dialog title="Supprimer cet objectif ?" (closed)="removing.set(null)">
+    <p>
+      @if (goal.title.trim()) {
+        « {{ goal.title.trim() }} » et ses grandes lignes seront effacés.
+      } @else {
+        Cet objectif sans titre et ses grandes lignes seront effacés.
+      }
+    </p>
+    <div class="nz-dialog-actions">
+      <button class="nz-button nz-button-secondary" type="button" (click)="removing.set(null)">
+        Annuler
+      </button>
+      <button class="nz-button nz-button-danger" type="button" (click)="remove(goal.id)">
+        Supprimer
+      </button>
+    </div>
+  </cap-dialog>
+}

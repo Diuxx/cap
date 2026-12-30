@@ -3,8 +3,16 @@ import { emptyYear, parseYear, Year } from '../domain/year';
 
 const storeName = 'files';
 const keyOf = (year: number) => `annee-${year}`;
+const photoKeyOf = (id: string) => `photo-${id}`;
 
-/** Garde chaque année dans l'IndexedDB de l'appareil. */
+/** Photos à écrire ou à effacer avec un changement de l'année. */
+export interface PhotoChanges {
+  /** Images en adresses « data: », par identifiant. */
+  readonly put?: Readonly<Record<string, string>>;
+  readonly remove?: readonly string[];
+}
+
+/** Garde chaque année et ses photos dans l'IndexedDB de l'appareil. */
 @Injectable({ providedIn: 'root' })
 export class YearStorage {
   async read(year: number): Promise<Year | null> {
@@ -12,11 +20,15 @@ export class YearStorage {
     return stored === undefined ? null : parseYear(stored);
   }
 
+  async readPhoto(id: string) {
+    return (await this.transact('readonly', (store) => store.get(photoKeyOf(id)))) as string | undefined;
+  }
+
   /**
    * Applique `change` à la dernière version enregistrée, dans une seule transaction : un onglet
-   * resté sur un brouillon ne peut donc pas écraser une année figée ailleurs.
+   * resté sur un brouillon ne peut donc pas écraser une année figée ailleurs. Les photos suivent le même sort.
    */
-  async update(year: number, change: (stored: Year) => Year): Promise<Year> {
+  async update(year: number, change: (stored: Year) => Year, photos: PhotoChanges = {}): Promise<Year> {
     let result: Year | undefined;
     let refusal: unknown;
     await this.transact('readwrite', (store) => {
@@ -25,6 +37,11 @@ export class YearStorage {
         try {
           result = change(reading.result === undefined ? emptyYear(year) : parseYear(reading.result));
           store.put(result, keyOf(year));
+          const used = new Set(result.posts.map((post) => post.photoId));
+          for (const [id, data] of Object.entries(photos.put ?? {})) {
+            if (used.has(id)) store.put(data, photoKeyOf(id));
+          }
+          for (const id of photos.remove ?? []) store.delete(photoKeyOf(id));
         } catch (error) {
           refusal = error;
         }

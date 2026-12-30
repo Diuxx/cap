@@ -1,0 +1,61 @@
+<div class="page">
+  <h1>Ton année {{ year().year }}</h1>
+  <section class="nz-panel year-panel">
+    <p class="year-count">
+      <strong>{{ activeWeeks() }}</strong>
+      {{ activeWeeks() > 1 ? 'semaines' : 'semaine' }} où tu as avancé
+    </p>
+    <div class="week-grid" aria-hidden="true">
+      @for (week of weeks(); track $index) {
+        <span [attr.data-level]="week.level" [class.current]="week.current"></span>
+      }
+    </div>
+  </section>
+  <section class="nz-panel year-panel">
+    <h2>Où tu as mis ton énergie</h2>
+    @for (effort of efforts(); track effort.goal.id) {
+      <div class="effort">
+        <label [for]="'effort-' + effort.goal.id">
+          {{ effort.goal.title }} <strong>{{ effort.meters.toLocaleString('fr-FR') }} m</strong>
+        </label>
+        <progress
+          class="nz-progress"
+          [id]="'effort-' + effort.goal.id"
+          [max]="most()"
+          [value]="effort.meters"
+        ></progress>
+      </div>
+    }
+  </section>
+  <section class="nz-panel year-panel">
+    <h2>Repères</h2>
+    <ul class="landmark-list">
+      @for (landmark of landmarks(); track landmark.name) {
+        <li [class.ahead]="!landmark.reached">
+          <svg [capIcon]="landmark.reached ? 'circle-check' : 'minus'"></svg>
+          {{ landmark.name }}{{ landmark.reached ? ', franchi' : '' }}
+          <span>{{ landmark.altitude.toLocaleString('fr-FR') }} m</span>
+        </li>
+      }
+    </ul>
+  </section>
+  <section class="nz-panel year-panel">
+    <h2>Sauvegarde</h2>
+    <p>
+      Ton année n’existe que sur cet appareil pour l’instant. Exporte-la de temps en temps : le fichier
+      contient tes posts et tes photos.
+    </p>
+    <div class="actions">
+      <button class="nz-button nz-button-secondary" type="button" (click)="backup.download()">
+        <svg capIcon="download"></svg>Exporter
+      </button>
+      <button
+        class="nz-button nz-button-ghost"
+        [capFilePicker]="exportTypes"
+        (picked)="backup.restore($event)"
+      >
+        <svg capIcon="upload"></svg>Importer
+      </button>
+    </div>
+  </section>
+</div>

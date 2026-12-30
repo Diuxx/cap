@@ -1,0 +1,254 @@
+import { readFile } from 'node:fs/promises';
+import { expect, Page, test } from '@playwright/test';
+import {
+  card,
+  freeze,
+  makePhoto,
+  openAt,
+  openFrozen,
+  pickFile,
+  post,
+  review,
+  slogan,
+  writeYear,
+} from './cap';
+
+test.describe.configure({ mode: 'parallel' });
+
+const altitude = (page: Page) => page.getByText(/montés en 2027/);
+
+const countPhotos = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const opening = indexedDB.open('cap', 1);
+        opening.onsuccess = () => {
+          const request = opening.result.transaction('files').objectStore('files').getAllKeys();
+          request.onsuccess = () => {
+            opening.result.close();
+            resolve(request.result.filter((key) => String(key).startsWith('photo-')).length);
+          };
+        };
+      }),
+  );
+
+test('poste, franchit un repère et filtre', async ({ page }) => {
+  await openFrozen(page);
+  await expect(page.getByText('Rien encore, et c’est normal')).toBeVisible();
+  await post(page, { text: 'Premier souvenir', date: '2027-01-09' });
+  await expect(altitude(page)).toHaveText('20 m montés en 2027');
+  await post(page, { text: 'Joué devant des amis', kind: 'Jalon', goal: 'Apprendre la guitare' });
+  await expect(page.getByText('Butte Montmartre, franchi !')).toBeVisible();
+  await expect(altitude(page)).toHaveText('170 m montés en 2027');
+  await expect(page.getByText('Tour Eiffel dans 160 m')).toBeVisible();
+  await expect(page.getByRole('article').first()).toContainText('Joué devant des amis');
+
+  await page.getByRole('button', { name: 'Apprendre la guitare' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Tout' }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+});
+
+test('rappelle une ancienne note, sauf dans un fil filtré', async ({ page }) => {
+  const dates = ['2027-01-09', ...['01', '02', '03', '04', '05'].map((day) => `2027-06-${day}`)];
+  const posts = dates.map((date, index) => {
+    const text = index ? `Note ${index}` : 'Premier souvenir';
+    return {
+      id: String(index),
+      goalId: 'course',
+      kind: 'small',
+      date,
+      text,
+      photoId: null,
+      kept: false,
+    };
+  });
+  await openFrozen(page, posts);
+  await expect(page.getByRole('complementary')).toContainText('Le 9 janvier 2027, tu écrivais');
+  await expect(page.getByRole('complementary')).toContainText('Premier souvenir');
+  await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();
+  await expect(page.getByRole('complementary')).toBeHidden();
+});
+
+test('garde, modifie, supprime puis restaure un post', async ({ page }) => {
+  await openFrozen(page);
+  await post(page, { text: 'Cinq kilomètres' });
+  await card(page, 'Cinq').getByRole('button', { name: 'Garder' }).click();
+  await expect(card(page, 'Cinq').getByRole('button', { name: 'Garder' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await card(page, 'Cinq').getByRole('link', { name: 'Modifier' }).click();
+  await expect(page.getByLabel('Ta note')).toHaveValue('Cinq kilomètres');
+  await page.getByLabel('Ta note').fill('Six kilomètres');
+  await page.getByLabel('Quel jour ?').fill('2027-06-17');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(card(page, 'Six kilomètres')).toContainText('Petit pas, hier');
+
+  await card(page, 'Six').getByRole('button', { name: 'Supprimer ce post' }).click();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.reload();
+  await expect(card(page, 'Six').getByRole('button', { name: 'Garder' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('réduit la photo et l’efface avec son post', async ({ page }) => {
+  await openFrozen(page);
+  await page.goto('/poster');
+  await pickFile(page, 'Ajouter une photo', await makePhoto(page, 4000, 3000));
+  await expect(page.getByAltText('Photo choisie')).toBeVisible();
+  await page.getByRole('button', { name: 'Poster', exact: true }).click();
+  const photo = page.getByAltText('Photo de cette avancée');
+  await expect(photo).toBeVisible();
+  const { width, length } = await photo.evaluate((image: HTMLImageElement) => {
+    return { width: image.naturalWidth, length: image.src.length };
+  });
+  expect(width).toBe(1280);
+  expect(length).toBeLessThan(500_000);
+
+  // Modifier le texte seul garde la photo.
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await expect(page.getByAltText('Photo choisie')).toBeVisible();
+  await page.getByLabel('Ta note').fill('Avec une note');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(photo).toBeVisible();
+  expect(await countPhotos(page)).toBe(1);
+
+  await page.getByRole('button', { name: 'Supprimer ce post' }).click();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  expect(await countPhotos(page)).toBe(0);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(photo).toBeVisible();
+
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Retirer la photo' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page).toHaveURL('/fil');
+  await expect(photo).toBeHidden();
+  expect(await countPhotos(page)).toBe(0);
+});
+
+test('garde le post commencé et refuse une fausse image', async ({ page }) => {
+  await openFrozen(page);
+  await page.getByRole('navigation').getByRole('link', { name: 'Poster' }).click();
+  const submit = page.getByRole('button', { name: 'Poster', exact: true });
+  await expect(submit).toBeDisabled();
+  await page.getByLabel('Ta note').fill('À finir plus tard');
+  await pickFile(page, 'Ajouter une photo', {
+    name: 'photo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('pas une image'),
+  });
+  await expect(page.getByText('Cette photo ne s’ouvre pas')).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Fil' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Poster' }).click();
+  await expect(page.getByLabel('Ta note')).toHaveValue('À finir plus tard');
+  await submit.click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Poster' }).click();
+  await expect(page.getByLabel('Ta note')).toHaveValue('');
+});
+
+test('refuse une date future ou d’avant le gel', async ({ page }) => {
+  await openFrozen(page);
+  await page.goto('/poster');
+  await page.getByLabel('Ta note').fill('Demain');
+  for (const date of ['2027-06-19', '2026-12-29']) {
+    await page.getByLabel('Quel jour ?').fill(date);
+    await page.getByRole('button', { name: 'Poster', exact: true }).click();
+    await expect(page).toHaveURL('/poster');
+  }
+  await page.getByLabel('Quel jour ?').fill('2026-12-31');
+  await page.getByRole('button', { name: 'Poster', exact: true }).click();
+  await expect(card(page, 'Demain')).toContainText('le 31 décembre 2026');
+});
+
+test('laisse reposer un objectif sans rien perdre', async ({ page }) => {
+  await openFrozen(page);
+  await post(page, { text: 'Trois kilomètres' });
+  await page.getByRole('navigation').getByRole('link', { name: 'Objectifs' }).click();
+  const goal = card(page, 'Courir un semi-marathon');
+  await goal.getByRole('button', { name: 'Laisser reposer' }).click();
+  await expect(goal).toContainText('Au repos');
+  await page.reload();
+  await expect(goal).toContainText('Au repos. Tout ce que tu as monté reste acquis. 20 m en 1 post');
+  await goal.getByRole('button', { name: 'Reprendre' }).click();
+  await expect(goal).not.toContainText('Au repos');
+  await goal.getByRole('link', { name: 'Voir le fil' }).click();
+  await expect(page.getByRole('button', { name: 'Courir un semi-marathon' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('réunit les posts de deux onglets', async ({ page, context }) => {
+  await openFrozen(page);
+  const other = await context.newPage();
+  await openAt(other, '2027-06-18T10:00:00');
+  await post(other, { text: 'Depuis l’autre onglet' });
+  await post(page, { text: 'Depuis celui-ci' });
+  await expect(page.getByRole('article')).toHaveCount(2);
+});
+
+test('exporte une année et la retrouve sur un autre appareil', async ({ page, browser }) => {
+  await openFrozen(page);
+  await post(page, { text: 'Avant l’export' });
+  await page.goto('/poster');
+  await pickFile(page, 'Ajouter une photo', await makePhoto(page, 300, 200));
+  await page.getByRole('button', { name: 'Poster', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Année' }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('cap-2027.json');
+  const file = await download.path();
+  expect(JSON.parse(await readFile(file, 'utf8')).year.slogan).toBe(slogan);
+
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const device = await context.newPage();
+  await openAt(device, '2027-06-18T10:00:00');
+  await pickFile(device, 'J’ai déjà un export', {
+    name: 'autre.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(device.getByText('n’est pas un export de Cap')).toBeVisible();
+  await pickFile(device, 'J’ai déjà un export', file);
+  await expect(device).toHaveURL('/fil');
+  await expect(device.getByRole('article')).toHaveCount(2);
+  await expect(device.getByAltText('Photo de cette avancée')).toBeVisible();
+
+  // Le même export remet un post supprimé, sans toucher au reste.
+  await card(device, 'Avant l’export').getByRole('button', { name: 'Supprimer' }).click();
+  await post(device, { text: 'Ajouté depuis' });
+  await device.goto('/annee');
+  await pickFile(device, 'Importer', file);
+  await expect(device.getByText('Ton année 2027 est là.')).toBeVisible();
+  await device.goto('/fil');
+  await expect(device.getByRole('article')).toHaveCount(3);
+  await context.close();
+});
+
+test('refuse l’export d’une année aux autres objectifs', async ({ page, browser }) => {
+  await openFrozen(page);
+  await page.goto('/annee');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  const file = await (await downloading).path();
+
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const device = await context.newPage();
+  await openAt(device);
+  await writeYear(device);
+  await expect(device.getByRole('button', { name: 'J’ai déjà un export' })).toBeHidden();
+  await review(device);
+  await freeze(device);
+  await device.goto('/annee');
+  await pickFile(device, 'Importer', file);
+  await expect(device.getByText('vient d’une autre année')).toBeVisible();
+  await context.close();
+});

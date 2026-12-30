@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import { requireDraft, requireFrozen, requireReady } from './core/year.guards';
+import { requireDraft, requireFrozen, requirePost, requireReady } from './core/year.guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'objectifs' },
+  { path: '', pathMatch: 'full', redirectTo: 'fil' },
   {
     path: '',
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
@@ -33,8 +33,34 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'fil',
+        title: 'Fil · Cap',
+        canActivate: [requireFrozen],
+        loadComponent: () => import('./features/feed/feed-page.component').then((m) => m.FeedPage),
+      },
+      {
+        path: 'poster',
+        title: 'Poster · Cap',
+        canActivate: [requireFrozen],
+        loadComponent: () =>
+          import('./features/feed/composer-page.component').then((m) => m.ComposerPage),
+      },
+      {
+        path: 'poster/:id',
+        title: 'Modifier un post · Cap',
+        canActivate: [requireFrozen, requirePost],
+        loadComponent: () =>
+          import('./features/feed/composer-page.component').then((m) => m.ComposerPage),
+      },
+      {
+        path: 'annee',
+        title: 'Ton année · Cap',
+        canActivate: [requireFrozen],
+        loadComponent: () => import('./features/year/year-page.component').then((m) => m.YearPage),
+      },
+      {
         path: 'objectifs',
-        title: 'Tes objectifs · Cap',
+        title: 'Mes objectifs · Cap',
         canActivate: [requireFrozen],
         loadComponent: () => import('./features/goals/goals-page.component').then((m) => m.GoalsPage),
       },
@@ -46,5 +72,5 @@ export const routes: Routes = [
     canActivate: [requireFrozen],
     loadComponent: () => import('./features/prepare/frozen-page.component').then((m) => m.FrozenPage),
   },
-  { path: '**', redirectTo: 'objectifs' },
+  { path: '**', redirectTo: 'fil' },
 ];

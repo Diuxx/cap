@@ -11,7 +11,7 @@ import { vow } from '../../shared/vow';
       <svg capHills></svg>
       <h1>C’est figé.</h1>
       <p>{{ vow }}</p>
-      <a class="nz-button nz-control-lg" routerLink="/objectifs">Voir mes objectifs</a>
+      <a class="nz-button nz-control-lg" routerLink="/fil">Ouvrir mon fil</a>
     </main>
   `,
 })

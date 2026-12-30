@@ -2,12 +2,27 @@
 // Les styles restent ici : ceux d'un composant Angular seraient injectés en <style>, que la CSP refuse.
 
 .cap-shell {
-  --nz-layout-width: 560px;
+  --nz-layout-width: 640px;
 
-  // L'en-tête du design system réserve sa colonne centrale à une navigation, absente ici.
+  // La colonne est étroite à toute largeur : la navigation passe toujours sous la marque.
   .nz-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .nz-top-nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .nz-nav-link {
+    flex: 1;
+  }
+
+  .nz-nav-link[href='/poster']:not([aria-current]) {
+    background: var(--color-scene-sun);
+    color: var(--color-scene-background);
   }
 }
 
@@ -50,21 +65,54 @@
     font-size: 16px;
   }
 
-  &:not(.nz-panel) label {
+  label {
     display: block;
     margin-bottom: 6px;
   }
+}
 
-  &.nz-panel {
-    --nz-field-background: var(--color-background);
+// Carte d'objectif en forme de fenêtre : une barre avec ses boutons à droite, puis le contenu.
+.goal-window {
+  padding: 0;
+  overflow: hidden;
+}
+
+.goal-window-bar {
+  display: grid;
+  // Deux bords égaux : le titre reste au centre de la carte malgré les boutons.
+  grid-template-columns: 92px minmax(0, 1fr) 92px;
+  align-items: center;
+  min-height: 52px;
+  background: var(--color-soft);
+
+  h2 {
+    display: -webkit-box;
+    grid-column: 2;
+    margin: 0;
+    padding-block: 6px;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  > div {
+    display: flex;
+    justify-content: flex-end;
+    padding-inline-end: 4px;
+  }
+
+  &.folded {
+    cursor: pointer;
   }
 }
 
-.field-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
+.goal-window .field {
+  padding: 16px 20px 12px;
 }
 
 .field-title {
@@ -92,6 +140,358 @@
     gap: 4px;
     margin: 10px 0 0;
     padding-inline-start: 18px;
+  }
+}
+
+// Les boutons d'une carte s'alignent sur son texte malgré leur marge intérieure.
+:is(.goal, .post) footer {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 8px -14px -8px;
+}
+
+.goal .hint {
+  margin: 10px 0 0;
+}
+
+.resting :is(h2, ul) {
+  opacity: 0.65;
+}
+
+.hero {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-scene-background);
+  color: var(--color-scene-text);
+
+  > :is(h1, p) {
+    margin: 0;
+    padding-inline: 20px;
+  }
+
+  > h1 {
+    padding-top: 24px;
+  }
+
+  > p {
+    margin-top: 10px;
+    color: var(--color-scene-text-secondary);
+  }
+
+  strong {
+    color: var(--color-scene-text);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+cap-climb {
+  position: relative;
+  display: block;
+  background: var(--color-scene-hill4);
+
+  > svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 372 / 210;
+    background: var(--color-scene-background);
+  }
+
+  > .trail {
+    position: absolute;
+    inset: 0 0 auto;
+    background: none;
+  }
+
+  > p {
+    margin: 0;
+    padding: 8px 20px 16px;
+    font-size: 14px;
+  }
+}
+
+.trail {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.trail-ahead {
+  stroke: color-mix(in srgb, var(--color-scene-text) 55%, transparent);
+  stroke-dasharray: 1 7;
+  stroke-width: 2.5;
+}
+
+.trail-walked {
+  stroke: var(--color-scene-sun);
+  stroke-width: 4;
+}
+
+.trail-flag,
+.trail-walker {
+  fill: var(--color-scene-sun);
+  stroke: var(--color-scene-text);
+  stroke-width: 2;
+}
+
+.goal-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--color-scene-background);
+  font-weight: 700;
+}
+
+[data-tone='0'] {
+  --tone: var(--color-scene-sun);
+}
+[data-tone='1'] {
+  --tone: var(--color-data2);
+}
+[data-tone='2'] {
+  --tone: var(--color-data1);
+}
+[data-tone='3'] {
+  --tone: var(--color-data5);
+}
+[data-tone='4'] {
+  --tone: var(--color-data6);
+}
+
+.post {
+  display: grid;
+  gap: 10px;
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    strong {
+      white-space: nowrap;
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .hint {
+    margin: 0;
+  }
+
+  footer {
+    margin-top: 0;
+  }
+
+  footer > :last-child {
+    margin-inline-start: auto;
+  }
+
+  [aria-pressed='true'] {
+    color: var(--color-accent);
+
+    .nz-icon {
+      fill: currentColor;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+  }
+}
+
+.post-text {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.milestone {
+  background: var(--color-scene-background);
+  color: var(--color-scene-text);
+
+  .hint {
+    color: var(--color-scene-text-secondary);
+  }
+
+  .nz-button,
+  [aria-pressed='true'] {
+    color: inherit;
+  }
+
+  .nz-button:hover {
+    background: color-mix(in srgb, var(--color-scene-text) 14%, transparent);
+  }
+}
+
+.memory {
+  background: var(--color-bubble);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: 14px;
+  }
+}
+
+.empty > * {
+  margin: 0 0 12px;
+}
+
+.empty h2,
+.year-panel h2 {
+  font-size: 19px;
+}
+
+.kind-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 6px;
+
+  .nz-chip {
+    flex-direction: column;
+    gap: 0;
+    min-height: 58px;
+    padding-inline: 4px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  small {
+    margin: 0;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.goal-chips .nz-chip {
+  flex: 0 1 auto;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+.chosen-photo {
+  justify-self: start;
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: var(--radius-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.year-panel {
+  display: grid;
+  gap: 12px;
+
+  > * {
+    margin: 0;
+  }
+}
+
+.year-count strong {
+  display: block;
+  font-size: 48px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 5px;
+
+  span {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: var(--color-soft);
+  }
+
+  [data-level='1'] {
+    background: color-mix(in srgb, var(--color-accent) 38%, var(--color-soft));
+  }
+  [data-level='2'] {
+    background: color-mix(in srgb, var(--color-accent) 65%, var(--color-soft));
+  }
+  [data-level='3'] {
+    background: var(--color-accent);
+  }
+
+  .current {
+    box-shadow:
+      0 0 0 2px var(--color-surface),
+      0 0 0 4px var(--color-accent);
+  }
+}
+
+.effort label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.effort strong {
+  white-space: nowrap;
+}
+
+.landmark-list {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+
+  li > :last-child {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ahead {
+    color: var(--color-text-secondary);
+  }
+
+  .nz-icon {
+    color: var(--color-accent);
+  }
+
+  .ahead .nz-icon {
+    color: var(--color-control-border);
   }
 }
 
@@ -160,6 +560,13 @@
 
 .hold-label {
   position: relative;
+}
+
+// Au-dessus de la barre de navigation basse.
+@media (max-width: 590px) {
+  .nz-toast-region {
+    --nz-toast-offset: 80px;
+  }
 }
 
 .frozen {

@@ -1,15 +1,19 @@
 # Architecture summary
 
 - Angular 22 standalone, zoneless application. `/preparer`, `/preparer/objectifs` and
-  `/preparer/relecture` prepare a draft, `/fige` confirms the freeze and `/objectifs` shows a frozen year.
+  `/preparer/relecture` prepare a draft, `/fige` confirms the freeze. A frozen year
+  opens on `/fil`, with `/poster`, `/poster/:id`, `/objectifs` and `/annee`.
   Guards in `core/year.guards.ts` load the year and choose between draft and frozen screens.
 - `domain/year.ts` holds the model and its rules. Every edit refuses a frozen year. `freeze` compares the
   stored year with the one reviewed on screen, so another tab cannot slip in a change.
+- Posts and resting goals sit beside the frozen goals in the year. `domain/climb.ts` turns posts into altitude,
+  landmarks and weeks. `domain/year-export.ts` checks an export before anything is written.
 - From November the application prepares the next year. A frozen current year keeps priority until
   December 31, so preparing the following year early is not possible yet.
-- `core/year-storage.ts` keeps `annee-<year>` records in the IndexedDB database `cap`. An update applies a pure
-  change to the latest record in one transaction. Unknown data is refused and left untouched.
-- `core/year-store.ts` holds the opened year in a signal, shows edits at once and queues their writes.
+- `core/year-storage.ts` keeps `annee-<year>` and `photo-<id>` records in the IndexedDB database `cap`. An update applies a pure
+  change to the latest record in one transaction. Photos change in the same transaction. Unknown data is refused and left untouched.
+- `core/year-store.ts` holds the opened year in a signal, shows draft edits at once and queues their writes.
+  `commit` saves first and displays afterwards; every change to a frozen year uses it.
 - `shared/hold-button.ts` asks for a 1.4 s press; keyboards and screen readers activate it twice.
 - `src/pwa/sw.js` serves the build files from one versioned cache. `scripts/build-offline.js` lists and
   hashes them after each build. `core/app-update.ts` reloads only when the user asks.

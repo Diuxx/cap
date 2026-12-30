@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { toLocalDate } from '../domain/local-date';
-import { emptyYear, freeze, planningYear, Year, YearError } from '../domain/year';
+import { emptyYear, freeze, planningYear, restore, Year, YearError } from '../domain/year';
 import { Notifications } from './notifications';
-import { YearStorage } from './year-storage';
+import { PhotoChanges, YearStorage } from './year-storage';
 
 /** Année ouverte : un brouillon à préparer, ou l'année figée en cours. */
 @Injectable({ providedIn: 'root' })
@@ -35,20 +35,38 @@ export class YearStore {
     });
   }
 
-  /** Renvoie false si l'année n'a pas été figée ; la raison est alors affichée. */
-  async freeze(): Promise<boolean> {
-    const reviewed = this.state();
+  /** Enregistre d'abord, affiche ensuite. Renvoie false après avoir expliqué un échec. */
+  async commit(edit: (year: Year) => Year, photos?: PhotoChanges): Promise<boolean> {
     await this.writes;
     try {
-      const today = toLocalDate(new Date());
-      const frozen = await this.storage.update(reviewed.year, (stored) =>
-        freeze(stored, reviewed, today),
-      );
-      this.state.set(frozen);
+      this.state.set(await this.storage.update(this.state().year, edit, photos));
+      return true;
     } catch (error) {
       await this.explain(error);
       return false;
     }
+  }
+
+  readPhoto(id: string) {
+    return this.storage.readPhoto(id);
+  }
+
+  /** Remet une année exportée, puis ouvre celle du moment. Laisse passer l'erreur, propre à l'import. */
+  async restore(exported: Year, photos: Readonly<Record<string, string>>) {
+    const today = new Date();
+    if (exported.year !== today.getFullYear() && exported.year !== planningYear(today)) {
+      throw new YearError('other-year');
+    }
+    await this.writes;
+    await this.storage.update(exported.year, (stored) => restore(stored, exported), { put: photos });
+    await this.open();
+  }
+
+  /** Renvoie false si l'année n'a pas été figée ; la raison est alors affichée. */
+  async freeze(): Promise<boolean> {
+    const reviewed = this.state();
+    const today = toLocalDate(new Date());
+    if (!(await this.commit((stored) => freeze(stored, reviewed, today)))) return false;
     // Sans cette demande, le navigateur peut effacer les données d'un site peu visité.
     navigator.storage?.persist?.().catch((error) => console.warn('Stockage durable refusé :', error));
     return true;
@@ -69,6 +87,10 @@ export class YearStore {
 
   private async explain(error: unknown) {
     const code = error instanceof YearError ? error.code : null;
+    if (code === 'missing') {
+      await this.open();
+      return this.notifications.show('Ce post a été supprimé dans un autre onglet.');
+    }
     if (code !== 'frozen' && code !== 'changed-elsewhere') {
       console.error('Année non enregistrée :', error);
       const message = 'Ce changement n’est pas enregistré sur cet appareil.';
@@ -77,7 +99,7 @@ export class YearStore {
     // Un autre onglet est allé plus loin : on repart de ce qu'il a enregistré.
     await this.open();
     if (code === 'frozen') {
-      await this.router.navigateByUrl('/objectifs');
+      await this.router.navigateByUrl('/fil');
       this.notifications.show('Cette année a déjà été figée dans un autre onglet.');
     } else {
       this.notifications.show('Ton année a changé dans un autre onglet. Relis-la avant de la figer.');

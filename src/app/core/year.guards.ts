@@ -8,7 +8,7 @@ export const requireDraft: CanActivateFn = async () => {
   const router = inject(Router);
   await store.load();
   if (store.unreadable()) return false;
-  return store.year().frozenOn ? router.parseUrl('/objectifs') : true;
+  return store.year().frozenOn ? router.parseUrl('/fil') : true;
 };
 
 export const requireReady: CanActivateFn = () =>
@@ -20,4 +20,13 @@ export const requireFrozen: CanActivateFn = async () => {
   await store.load();
   if (store.unreadable()) return false;
   return store.year().frozenOn ? true : router.parseUrl('/preparer');
+};
+
+/** Suit requireFrozen, mais les gardes d'une route partent ensemble : l'année doit être lue ici aussi. */
+export const requirePost: CanActivateFn = async (route) => {
+  const store = inject(YearStore);
+  const router = inject(Router);
+  await store.load();
+  const id = route.paramMap.get('id');
+  return store.year().posts.some((post) => post.id === id) || router.parseUrl('/fil');
 };

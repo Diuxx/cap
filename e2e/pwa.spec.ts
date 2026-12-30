@@ -39,7 +39,7 @@ test('se prépare, se fige et se rouvre sans réseau', async ({ page, context })
   await writeYear(reopened);
   await review(reopened);
   await freeze(reopened);
-  await reopened.goto('/objectifs');
+  await reopened.goto('/fil');
   await expect(reopened.getByRole('heading', { level: 1 })).toHaveText(slogan);
 
   const cached = await reopened.evaluate(async () => {

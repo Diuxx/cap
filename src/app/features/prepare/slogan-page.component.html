@@ -24,4 +24,9 @@
   <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="missing()">
     Choisir mes objectifs
   </button>
+  @if (blank()) {
+    <button class="nz-button nz-button-ghost" [capFilePicker]="exportTypes" (picked)="restore($event)">
+      J’ai déjà un export de mon année
+    </button>
+  }
 </form>

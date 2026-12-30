@@ -13,6 +13,7 @@ import { Goal } from '../domain/year';
         }
       </ul>
     }
+    <ng-content />
   `,
 })
 export class GoalCard {

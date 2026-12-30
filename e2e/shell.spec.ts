@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { freeze, openAt, review, writeYear } from './cap';
+import { freeze, makePhoto, openAt, pickFile, post, review, writeYear } from './cap';
 
 // Ces tests relèvent aussi les erreurs du service worker.
 test.use({ serviceWorkers: 'allow' });
@@ -34,19 +34,43 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(overflow, name).toBe(0);
         await test.info().attach(name, { body: await page.screenshot(), contentType: 'image/png' });
         const folder = process.env['SCREENSHOTS'];
-        if (folder) await page.screenshot({ path: `${folder}/${colorScheme}-${width}-${name}.png` });
+        if (folder)
+          await page.screenshot({
+            path: `${folder}/${colorScheme}-${width}-${name}.png`,
+            fullPage: true,
+          });
       };
       await openAt(page);
       await check('slogan');
       await writeYear(page);
+      await page.getByRole('button', { name: 'Ajouter un objectif' }).click();
       await check('brouillon');
+      await page.getByRole('button', { name: 'Supprimer l’objectif 2' }).click();
+      await check('suppression');
+      await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
       await review(page);
       await check('relecture');
       await freeze(page);
       await check('fige');
-      await page.getByRole('link', { name: 'Voir mes objectifs' }).click();
-      await expect(page).toHaveURL('/objectifs');
-      await check('objectifs');
+      await page.getByRole('link', { name: 'Ouvrir mon fil' }).click();
+      await expect(page).toHaveURL('/fil');
+      await check('fil-vide');
+      await openAt(page, '2027-06-18T10:00:00');
+      await post(page, { text: 'Accordée, mal aux doigts.', date: '2027-01-09' });
+      await post(page, { text: '10 km avec le groupe.', kind: 'Jalon', date: '2027-05-16' });
+      await page.getByRole('navigation').getByRole('link', { name: 'Poster' }).click();
+      await page.getByLabel('Ta note').fill('Inscription envoyée !');
+      await pickFile(page, 'Ajouter une photo', await makePhoto(page, 800, 500));
+      await expect(page.getByAltText('Photo choisie')).toBeVisible();
+      await check('poster');
+      await page.getByRole('button', { name: 'Poster', exact: true }).click();
+      await expect(page.getByAltText('Photo de cette avancée')).toBeVisible();
+      await check('fil');
+      for (const link of ['Objectifs', 'Année']) {
+        await page.getByRole('navigation').getByRole('link', { name: link }).click();
+        await expect(page.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
+        await check(link);
+      }
       expect(problems).toEqual([]);
       await context.close();
     });

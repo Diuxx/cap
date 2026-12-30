@@ -3,13 +3,16 @@
 Cap helps you choose a slogan and a few goals for the year, then move toward them.
 It is an installable web app. "Cap" is a working name.
 
-This is the first building block: preparing and freezing a year. The feed, Google Drive
-synchronization, sharing and phone widgets are not built yet.
+Google Drive synchronization, sharing and phone widgets are not built yet.
 
 ## Features
 
 - Write a slogan and one to five goals with their broad lines; the draft is saved as you type.
 - Review the year, then hold a button to freeze it for good.
+- Post what moved, with a photo if you like, in a private feed. Each post climbs a few meters; nothing goes down
+  after a pause.
+- Let a goal rest, reread old notes and look back at the whole year.
+- Export the year with its photos, and import it on another device.
 - Install it as an app and use it offline.
 - Light and dark themes from the Nicolabz design system.
 
