@@ -6,8 +6,9 @@ import {
   lastLandmark,
   newestFirst,
   nextLandmark,
-  progressToNext,
+  monthsInto,
   weekOf,
+  yearShare,
 } from './climb';
 import { Kind, Post } from './year';
 
@@ -22,9 +23,7 @@ describe('ascension', () => {
     expect(lastLandmark(129)).toBeUndefined();
     expect(lastLandmark(130)?.name).toBe('Butte Montmartre');
     expect(nextLandmark(130)?.name).toBe('Tour Eiffel');
-    expect(progressToNext(65)).toBe(0.5);
-    expect(progressToNext(230)).toBe(0.5);
-    expect(progressToNext(9000)).toBe(1);
+    expect(nextLandmark(9000)).toBeUndefined();
   });
 
   it('range du plus récent au plus ancien', () => {
@@ -40,6 +39,17 @@ describe('ascension', () => {
     ];
     expect(findMemory(posts, '2027-04-01')).toBeUndefined();
     expect(findMemory(posts, '2027-04-10')?.id).toBe('1');
+  });
+
+  it('situe un jour dans l’année, même hors de ses bords', () => {
+    expect(monthsInto('2026-12-30', 2027)).toBe(0);
+    expect(monthsInto('2027-01-01', 2027)).toBe(0);
+    expect(monthsInto('2027-02-15', 2027)).toBe(1.5);
+    expect(monthsInto('2027-12-31', 2027)).toBe(12);
+    expect(monthsInto('2028-01-02', 2027)).toBe(12);
+    expect(yearShare('2026-12-30', 2027)).toBe(0);
+    expect(yearShare('2027-07-02', 2027)).toBe(0.5);
+    expect(yearShare('2028-01-02', 2027)).toBe(1);
   });
 
   it('compte par semaine, y compris aux bords de l’année et au changement d’heure', () => {

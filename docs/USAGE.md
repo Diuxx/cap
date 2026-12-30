@@ -34,8 +34,9 @@ feed can no longer be opened: export it before December 31.
 A frozen year accepts three corrections of its slogan and the texts of its goals, from the goals screen. Leaving without
 confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
 
-A slogan holds up to 140 characters. In the feed it stays on one line and scrolls when it is too long: hovering
-pauses it, a tap pauses or resumes it. If the device asks for reduced motion, it wraps instead.
+A slogan holds up to 140 characters. Below it, the feed draws the year as a board with one mountain per month: the
+large dot is today and the small ones are posts, limited to the selected goal. Selecting a goal also shows its details
+in a folded panel.
 
 ## Install and update
 

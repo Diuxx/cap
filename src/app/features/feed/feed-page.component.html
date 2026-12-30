@@ -1,10 +1,17 @@
 <div class="page">
   <section class="hero">
-    <h1 [capMarquee]="plan().slogan"></h1>
+    <h1 [class.long]="plan().slogan.length > 60">{{ plan().slogan }}</h1>
     <p>
-      <strong>{{ altitude().toLocaleString('fr-FR') }} m</strong> montés en {{ year().year }}
+      <strong>{{ altitude().toLocaleString('fr-FR') }} m</strong> montés
+      {{ objectif() ? 'pour cet objectif' : 'en ' + year().year }}
     </p>
-    <cap-climb [altitude]="altitude()" />
+    <svg [capClimb]="posts()" [year]="year().year" [date]="today"></svg>
+    <div class="hero-foot">
+      <span>{{ progress() }}</span>
+      @if (!objectif()) {
+        <span>{{ landmark() }}</span>
+      }
+    </div>
   </section>
   <div class="nz-chip-list nz-chip-list-scroll" role="group" aria-label="Filtrer par objectif">
     <button class="nz-chip" type="button" [attr.aria-pressed]="!objectif()" (click)="filter(null)">
@@ -21,6 +28,22 @@
       </button>
     }
   </div>
+  @for (goal of selected(); track goal.id) {
+    <details class="nz-accordion goal-panel">
+      <summary>
+        <span class="nz-accordion-title"
+          >{{ goal.title }}<small>Pourquoi et comment avancer</small></span
+        >
+      </summary>
+      <div>
+        @if (goal.why || goal.lines.length) {
+          <cap-goal-details [goal]="goal" />
+        } @else {
+          <p>Tu n’as rien noté de plus pour cet objectif.</p>
+        }
+      </div>
+    </details>
+  }
   @for (post of posts(); track post.id) {
     <article [capPost]="post"></article>
     @if ($index === memoryPosition) {

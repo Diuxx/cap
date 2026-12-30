@@ -27,14 +27,6 @@ export function nextLandmark(altitude: number) {
   return landmarks.find((landmark) => landmark.altitude > altitude);
 }
 
-/** Part du chemin entre le dernier repère franchi et le suivant, de 0 à 1. */
-export function progressToNext(altitude: number) {
-  const next = nextLandmark(altitude);
-  if (!next) return 1;
-  const from = lastLandmark(altitude)?.altitude ?? 0;
-  return (altitude - from) / (next.altitude - from);
-}
-
 /** Du plus récent au plus ancien. Le même jour, le dernier ajouté vient d'abord. */
 export function newestFirst(posts: readonly Post[]) {
   return [...posts].reverse().sort((a, b) => b.date.localeCompare(a.date));
@@ -43,6 +35,21 @@ export function newestFirst(posts: readonly Post[]) {
 /** Une note assez ancienne pour être relue avec plaisir. */
 export function findMemory(posts: readonly Post[], today: string) {
   return newestFirst(posts).find((post) => post.text && daysBetween(post.date, today) > memoryAge);
+}
+
+/** Part de l'année écoulée, de 0 au 1er janvier à 1 au 31 décembre. */
+export function yearShare(date: string, year: number) {
+  const [first, last] = [`${year}-01-01`, `${year}-12-31`];
+  return Math.min(1, Math.max(0, daysBetween(first, date) / daysBetween(first, last)));
+}
+
+/** Mois écoulés, de 0 au 1er janvier à 12 au 31 décembre. Chaque mois compte autant. */
+export function monthsInto(date: string, year: number) {
+  if (date <= `${year}-01-01`) return 0;
+  if (date >= `${year}-12-31`) return 12;
+  const [, month, day] = date.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  return month - 1 + (day - 1) / daysInMonth;
 }
 
 /** Semaine de l'année, de 0 à 52. Ce qui précède le 1er janvier compte dans la première. */

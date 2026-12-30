@@ -254,53 +254,39 @@ test('refuse l’export d’une année aux autres objectifs', async ({ page, bro
   await context.close();
 });
 
-test('fait défiler un long slogan et s’arrête au survol', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await openFrozen(page, { slogan: longSlogan });
-  const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveAccessibleName(longSlogan);
-  const box = (await title.boundingBox())!;
-  expect(box.height).toBeLessThan(70);
-  const left = () =>
-    title.locator('.marquee-track').evaluate((track) => track.getBoundingClientRect().left);
-  await expect.poll(left).toBeLessThan(0);
-  const folder = process.env['SCREENSHOTS'];
-  if (folder) await page.screenshot({ path: `${folder}/long-fil.png` });
-  await title.hover();
-  const paused = await left();
-  await page.waitForTimeout(300);
-  expect(await left()).toBe(paused);
-  await page.mouse.move(180, 700);
-  await expect.poll(left).toBeLessThan(paused - 5);
-});
-
-test('affiche un long slogan en entier si les animations sont réduites', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('affiche un long slogan en entier dans le fil', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openFrozen(page, { slogan: longSlogan });
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toHaveText(longSlogan);
   expect(await title.evaluate((h1) => h1.scrollWidth <= h1.clientWidth)).toBe(true);
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) await page.screenshot({ path: `${folder}/long-fil.png` });
 });
 
-test('ne fait pas défiler un slogan qui tient', async ({ page }) => {
+test('situe le jour et les avancées sur le plateau de l’année', async ({ page }) => {
   await openFrozen(page);
-  const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveText(slogan);
-  expect(await title.evaluate((h1) => h1.getAnimations({ subtree: true }).length)).toBe(0);
-});
+  await expect(page.getByText('18 juin, 46 % de l’année')).toBeVisible();
+  await post(page, { text: 'Premier souvenir', date: '2027-01-09' });
+  await post(page, { text: 'Joué devant des amis', goal: 'Apprendre la guitare', date: '2027-04-10' });
+  const steps = page.locator('.climb-step');
+  await expect(steps).toHaveCount(2);
+  await expect(page.locator('.climb-mountain')).toHaveCount(12);
+  await expect(page.locator('.climb-mountain.passed')).toHaveCount(6);
+  await expect(page.locator('details')).toHaveCount(0);
 
-test.describe('au doigt', () => {
-  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
-
-  test('arrête puis relance le slogan au toucher', async ({ page }) => {
-    await openFrozen(page, { slogan: longSlogan });
-    const title = page.getByRole('heading', { level: 1 });
-    const state = () => title.evaluate((h1) => h1.getAnimations({ subtree: true })[0]?.playState);
-    await expect.poll(state).toBe('running');
-    await title.tap();
-    expect(await state()).toBe('paused');
-    await title.tap();
-    expect(await state()).toBe('running');
-  });
+  await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();
+  await expect(steps).toHaveCount(1);
+  await expect(page.getByText('20 m montés pour cet objectif')).toBeVisible();
+  const line = page.getByText('Sortir deux fois par semaine');
+  await expect(line).toBeHidden();
+  await page.locator('summary').click();
+  await expect(line).toBeVisible();
+  // Changer d'objectif montre le sien, replié.
+  await page.getByRole('button', { name: 'Apprendre la guitare' }).click();
+  await expect(page.locator('details')).not.toHaveAttribute('open');
+  await page.locator('summary').click();
+  await expect(page.getByText('Tu n’as rien noté de plus')).toBeVisible();
+  await page.getByRole('button', { name: 'Tout' }).click();
+  await expect(page.locator('details')).toHaveCount(0);
 });

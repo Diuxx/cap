@@ -1,21 +1,14 @@
 import { Component, input } from '@angular/core';
 import { Goal } from '../domain/year';
+import { GoalDetails } from './goal-details';
 
 @Component({
   selector: 'article[capGoal]',
+  imports: [GoalDetails],
   host: { class: 'nz-panel goal' },
   template: `
     <h2>{{ goal().title }}</h2>
-    @if (goal().why) {
-      <p class="goal-why">{{ goal().why }}</p>
-    }
-    @if (goal().lines.length) {
-      <ul>
-        @for (line of goal().lines; track $index) {
-          <li>{{ line }}</li>
-        }
-      </ul>
-    }
+    <cap-goal-details [goal]="goal()" />
     <ng-content />
   `,
 })
