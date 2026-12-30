@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
-import { addGoal, changeGoal, Goal, isReady, limits, removeGoal } from '../../domain/year';
+import { addGoal, changeGoal, Goal, isReady, removeGoal } from '../../domain/year';
 import { Dialog } from '../../shared/dialog';
 import { GoalWindow } from '../../shared/goal-window';
 import { Icon } from '../../shared/icon';
@@ -27,7 +27,6 @@ export class DraftGoalsPage {
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   protected readonly year = this.store.year;
   protected readonly ready = computed(() => isReady(this.year()));
-  protected readonly limits = limits;
   /** Un seul objectif déplié à la fois : passer au suivant replie le précédent. */
   protected readonly opened = signal<string | null>(null);
   protected readonly removing = signal<Goal | null>(null);

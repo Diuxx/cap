@@ -89,26 +89,25 @@ test('replie un objectif quand on passe au suivant et le déplie à la demande',
   await expect(page.getByLabel('Mon objectif')).toHaveValue('Courir un semi-marathon');
 });
 
-test('ajoute jusqu’à cinq objectifs et confirme une suppression', async ({ page }) => {
+test('ajoute des objectifs sans maximum et confirme une suppression', async ({ page }) => {
   await openAt(page);
   await writeYear(page);
   const add = page.getByRole('button', { name: 'Ajouter un objectif' });
   const bars = page.getByRole('button', { name: /plier l’objectif/ });
-  for (let i = 0; i < 4; i++) await add.click();
-  await expect(add).toBeHidden();
-  await expect(bars).toHaveCount(5);
+  for (let i = 0; i < 7; i++) await add.click();
+  await expect(bars).toHaveCount(8);
 
   await page.getByRole('button', { name: 'Supprimer l’objectif 1' }).click();
   const dialog = page.getByRole('dialog', { name: 'Supprimer cet objectif ?' });
   await expect(dialog).toContainText('« Courir un semi-marathon »');
   await dialog.getByRole('button', { name: 'Annuler' }).click();
   await expect(dialog).toBeHidden();
-  await expect(bars).toHaveCount(5);
+  await expect(bars).toHaveCount(8);
 
-  await page.getByRole('button', { name: 'Supprimer l’objectif 5' }).click();
+  await page.getByRole('button', { name: 'Supprimer l’objectif 8' }).click();
   await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(bars).toHaveCount(4);
+  await expect(bars).toHaveCount(7);
   await expect(add).toBeFocused();
   await review(page);
   await expect(page.getByRole('article')).toHaveCount(1);
@@ -214,6 +213,8 @@ test('accepte un slogan de 140 caractères et l’affiche en entier au gel', asy
   await openAt(page);
   await writeYear(page);
   await page.getByRole('link', { name: 'Slogan' }).click();
+  // La page s'affiche un instant avant sa valeur : effacer trop tôt n'aurait aucun effet.
+  await expect(page.getByLabel('Mon slogan')).toHaveValue(slogan);
   await page.getByLabel('Mon slogan').fill('');
   await page.getByLabel('Mon slogan').pressSequentially(longSlogan + ' trop');
   await expect(page.getByLabel('Mon slogan')).toHaveValue(longSlogan);

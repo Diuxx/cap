@@ -1,7 +1,6 @@
 import { isLocalDate, toLocalDate } from './local-date';
 
 export const limits = {
-  goals: 5,
   slogan: 140,
   title: 70,
   why: 300,
@@ -84,7 +83,6 @@ type YearErrorCode =
   | 'frozen'
   | 'not-frozen'
   | 'incomplete'
-  | 'too-many-goals'
   | 'changed-elsewhere'
   | 'missing'
   | 'no-corrections'
@@ -128,7 +126,6 @@ export function toSingleLine(slogan: string) {
 /** L'identifiant vient de l'appelant : rejouer le même changement donne le même résultat. */
 export function addGoal(year: Year, id: string): Year {
   requireDraft(year);
-  if (year.goals.length >= limits.goals) throw new YearError('too-many-goals');
   return { ...year, goals: [...year.goals, { id, title: '', why: '', lines: [] }] };
 }
 

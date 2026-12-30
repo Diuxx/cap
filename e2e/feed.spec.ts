@@ -321,7 +321,8 @@ test('anime le paysage à l’ouverture, une seule fois', async ({ page }) => {
 
   await page.getByRole('navigation').getByRole('link', { name: 'Objectifs' }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Fil' }).click();
-  await expect(today).toBeVisible();
+  // Dès sa première position, le point est arrivé.
+  await expect(today).toHaveAttribute('transform', /translate/);
   expect(await arrived.count()).toBe(1);
 });
 

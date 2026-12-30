@@ -12,7 +12,6 @@ import {
   emptyYear,
   freeze,
   isReady,
-  limits,
   parseYear,
   planningYear,
   planOf,
@@ -51,11 +50,8 @@ describe('année', () => {
     expect(isReady(draft())).toBe(true);
   });
 
-  it('garde le slogan sur une ligne et limite le nombre d’objectifs', () => {
+  it('garde le slogan sur une ligne', () => {
     expect(setSlogan(draft(), 'Oser\ncommencer').slogan).toBe('Oser commencer');
-    let year = emptyYear(2027);
-    for (let i = 0; i < limits.goals; i++) year = addGoal(year, String(i));
-    expect(() => addGoal(year, 'trop')).toThrow('too-many-goals');
   });
 
   it('est nettoyée puis figée', () => {
