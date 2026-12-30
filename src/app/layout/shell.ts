@@ -13,7 +13,7 @@ import { UpdateBanner } from '../shared/update-banner';
     <div class="nz-app-shell cap-shell">
       <header class="nz-header">
         <a class="nz-brand" routerLink="/" aria-label="Path, accueil">
-          <img class="nz-brand-mark" src="/brand/path.svg" width="34" height="34" alt="" />
+          <img class="nz-brand-mark" src="/brand/path.svg" width="48" height="34" alt="" />
           Path
         </a>
         @if (year().frozenOn) {
