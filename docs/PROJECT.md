@@ -20,9 +20,13 @@ documentation is in English.
 
 ## Product rules
 
-- A frozen year accepts three corrections of its texts, then never changes. Goals are neither added nor removed.
-  The rule belongs to the domain, not only to the interface.
-- What matters is moving toward goals, not finishing them: no percentage, no streak, nothing is lost.
+- Until December 31, the texts of a frozen year can be corrected freely. From January 1, three corrections remain,
+  then the texts never change. Goals are neither added nor removed. The rule belongs to the domain, not only to
+  the interface.
+- A goal can be completed or left to rest, and both can be undone. It then leaves the feed filters and the post
+  screen, but its posts and meters stay. Neither uses a correction.
+- What matters is moving toward goals, not finishing them: no goal percentage, no streak, nothing is lost
+  after a pause. Only the share of the year gone by is shown as a percentage.
 - The feed is private; sharing one step is a deliberate choice.
 - Never silently overwrite or delete data that cannot be read.
 - The Content Security Policy in `ops/nginx/headers.conf` refuses inline styles and scripts, so keep
