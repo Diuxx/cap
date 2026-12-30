@@ -2,7 +2,12 @@ import { BrowserContext } from '@playwright/test';
 
 /** Imite les routes de Nicolabz Identity que Path utilise, avec les fichiers d'un seul compte. */
 export class FakeIdentity {
-  user = { id: 1, name: 'Camille Exemple', email: 'camille@example.org' };
+  user = {
+    id: 1,
+    name: 'Camille Exemple',
+    email: 'camille@example.org',
+    picture: null as string | null,
+  };
   files = new Map<string, { version: number; data: any }>();
   driveExpired = false;
   /** Envois acceptés de l'année, photos exclues. */

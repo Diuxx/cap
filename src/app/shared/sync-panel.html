@@ -49,9 +49,14 @@
   <p class="hint">Connecté avec {{ user.email }}. L’envoi se fait tout seul après chaque changement.</p>
 }
 <div class="actions">
-  @switch (action()) {
+  @switch (status.action()) {
     @case ('link') {
-      <button class="nz-button nz-button-primary" type="button" [disabled]="busy()" (click)="link()">
+      <button
+        class="nz-button nz-button-primary"
+        type="button"
+        [disabled]="status.busy()"
+        (click)="status.link()"
+      >
         <svg capIcon="cloud"></svg>Se connecter avec Google
       </button>
     }
@@ -67,7 +72,12 @@
     }
   }
   @if (sync.user()) {
-    <button class="nz-button nz-button-ghost" type="button" [disabled]="busy()" (click)="logout()">
+    <button
+      class="nz-button nz-button-ghost"
+      type="button"
+      [disabled]="status.busy()"
+      (click)="status.logout()"
+    >
       <svg capIcon="log-out"></svg>Se déconnecter
     </button>
   }

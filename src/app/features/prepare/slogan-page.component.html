@@ -29,7 +29,12 @@
   </button>
   @if (blank()) {
     @if (sync.state() === 'off') {
-      <button class="nz-button nz-button-ghost" type="button" [disabled]="linking()" (click)="link()">
+      <button
+        class="nz-button nz-button-ghost"
+        type="button"
+        [disabled]="status.busy()"
+        (click)="status.link()"
+      >
         Retrouver mon année depuis Google Drive
       </button>
     } @else if (sync.state() === 'synced') {

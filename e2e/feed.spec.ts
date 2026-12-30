@@ -280,22 +280,22 @@ test('situe le jour et les avancées sur la crête de l’année', async ({ page
   const share = async () => ((await left('.climb-today')) - frame.x) / frame.width;
   await expect.poll(share).toBeGreaterThan(0.45);
   expect(await share()).toBeLessThan(0.5);
-  await expect(page.locator('details')).toHaveCount(0);
+  await expect(page.getByRole('main').locator('details')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Courir un semi-marathon' }).click();
   await expect(steps).toHaveCount(1);
   await expect(page.getByText('20 m montés pour cet objectif')).toBeVisible();
   const line = page.getByText('Sortir deux fois par semaine');
   await expect(line).toBeHidden();
-  await page.locator('summary').click();
+  await page.getByRole('main').locator('summary').click();
   await expect(line).toBeVisible();
   // Changer d'objectif montre le sien, replié.
   await page.getByRole('button', { name: 'Apprendre la guitare' }).click();
-  await expect(page.locator('details')).not.toHaveAttribute('open');
-  await page.locator('summary').click();
+  await expect(page.getByRole('main').locator('details')).not.toHaveAttribute('open');
+  await page.getByRole('main').locator('summary').click();
   await expect(page.getByText('Tu n’as rien noté de plus')).toBeVisible();
   await page.getByRole('button', { name: 'Tout' }).click();
-  await expect(page.locator('details')).toHaveCount(0);
+  await expect(page.getByRole('main').locator('details')).toHaveCount(0);
 });
 
 test('anime le paysage à l’ouverture, une seule fois', async ({ page }) => {

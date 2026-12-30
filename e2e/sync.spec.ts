@@ -15,15 +15,20 @@ async function newDevice(browser: Browser, signedIn = false) {
 
 const goTo = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('link', { name }).click();
-const syncLink = (page: Page) => page.getByRole('link', { name: /^Sauvegarde/ });
-const synced = (page: Page) => expect(syncLink(page)).toHaveAccessibleName('Sauvegarde : Synchronisé');
+const status = (page: Page) => page.getByRole('banner').getByTitle('Voir le compte et la sauvegarde');
+/** Ouvre l'écran de sauvegarde depuis la pastille de l'en-tête. */
+async function openBackup(page: Page) {
+  await status(page).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Sauvegarde' }).click();
+}
+const synced = (page: Page) => expect(status(page)).toHaveText('Synchronisé');
 
 /** Appareil avec une année figée, relié au compte. */
 async function firstDevice(browser: Browser) {
   const device = await newDevice(browser);
   await openFrozen(device.page);
   await goTo(device.page, 'Année');
-  await device.page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await device.page.getByRole('main').getByRole('button', { name: 'Se connecter avec Google' }).click();
   await synced(device.page);
   return device;
 }
@@ -39,7 +44,7 @@ async function secondDevice(browser: Browser) {
 
 async function syncNow(page: Page) {
   await goTo(page, 'Année');
-  await page.getByRole('button', { name: 'Synchroniser' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Synchroniser' }).click();
   await synced(page);
   await goTo(page, 'Fil');
 }
@@ -57,7 +62,7 @@ test('ne contacte pas Google sans demande et garde l’année déjà enregistré
   await goTo(page, 'Année');
   if (process.env['SCREENSHOTS'])
     await page.screenshot({ path: `${process.env['SCREENSHOTS']}/sync-off.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Se connecter avec Google' }).click();
   await synced(page);
   expect(identity.writes).toBe(1);
   expect(identity.year.posts).toHaveLength(1);
@@ -94,7 +99,7 @@ test('réunit deux appareils modifiés hors ligne', async ({ browser }) => {
 
   first.session.offline = second.session.offline = true;
   await post(first.page, { text: 'Du téléphone' });
-  await expect(syncLink(first.page)).toHaveAccessibleName('Sauvegarde : Hors ligne, à envoyer');
+  await expect(status(first.page)).toHaveText('Service indisponible');
   await card(second.page, 'Commun').getByRole('button', { name: 'Supprimer' }).click();
   await post(second.page, { text: 'De l’ordinateur' });
 
@@ -150,7 +155,7 @@ async function conflictingDevice(browser: Browser) {
   const device = await newDevice(browser, true);
   await openFrozen(device.page, { ...otherYear, posts: [] });
   await goTo(device.page, 'Année');
-  await device.page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await device.page.getByRole('main').getByRole('button', { name: 'Se connecter avec Google' }).click();
   await expect(device.page.getByRole('alert').filter({ hasText: slogan })).toBeVisible();
   return device;
 }
@@ -201,23 +206,23 @@ test('signale une session ou une autorisation expirée, puis reprend', async ({ 
   const { page, session } = await firstDevice(browser);
   session.signedIn = false;
   await post(page, { text: 'Sans session' });
-  await expect(syncLink(page)).toHaveAccessibleName('Sauvegarde : Non synchronisé, à envoyer');
-  await syncLink(page).click();
-  await page.getByRole('button', { name: 'Se reconnecter à Google' }).click();
+  await expect(status(page)).toHaveText('Compte à reconnecter');
+  await openBackup(page);
+  await page.getByRole('main').getByRole('button', { name: 'Se reconnecter à Google' }).click();
   await synced(page);
   expect(identity.year.posts).toHaveLength(1);
 
   identity.driveExpired = true;
   await post(page, { text: 'Sans Drive' });
-  await syncLink(page).click();
+  await openBackup(page);
   await expect(page.getByText('Google a retiré l’accès à Drive')).toBeVisible();
 });
 
 test('n’envoie rien vers un autre compte Google', async ({ browser }) => {
   const { page } = await firstDevice(browser);
-  identity.user = { id: 2, name: 'Autre', email: 'autre@example.org' };
+  identity.user = { id: 2, name: 'Autre', email: 'autre@example.org', picture: null };
   await post(page, { text: 'Pour mon compte' });
-  await syncLink(page).click();
+  await openBackup(page);
   await expect(page.getByText('un autre compte Google que autre@example.org')).toBeVisible();
   expect(identity.writes).toBe(1);
 });
@@ -227,7 +232,7 @@ test('ne remplace pas une année de Drive illisible', async ({ browser }) => {
   const newer = { version: 9, data: { ...identity.year, format: 2 } };
   identity.files.set('annee-2027.json', newer);
   await post(page, { text: 'Toujours là' });
-  await syncLink(page).click();
+  await openBackup(page);
   await expect(page.getByText('vient d’une version plus récente de Path')).toBeVisible();
   expect(identity.files.get('annee-2027.json')).toBe(newer);
   await goTo(page, 'Fil');
@@ -236,8 +241,69 @@ test('ne remplace pas une année de Drive illisible', async ({ browser }) => {
 
 test('se déconnecte et garde l’année', async ({ browser }) => {
   const { page } = await firstDevice(browser);
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByText('Tu n’es plus connecté à Google.')).toBeVisible();
   await goTo(page, 'Fil');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+});
+
+test('montre le compte et son état dans l’en-tête, dès le brouillon', async ({ browser }) => {
+  const { page, context, session } = await newDevice(browser);
+  const picture = 'https://lh3.googleusercontent.com/a/exemple=s96-c';
+  identity.user = { ...identity.user, picture };
+  await context.route(picture, (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#3a7"/></svg>',
+    }),
+  );
+  const shoot = async (name: string) => {
+    const folder = process.env['SCREENSHOTS'];
+    if (folder) await page.screenshot({ path: `${folder}/entete-${name}.png` });
+  };
+  const retry = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.setViewportSize({ width: 360, height: 640 });
+  const menu = page.getByRole('banner').locator('details');
+
+  await openAt(page, '2027-06-18T10:00:00');
+  await expect(status(page)).toHaveText('Mode local');
+  await status(page).click();
+  await expect(menu).toHaveAttribute('open');
+  await shoot('local');
+  await status(page).click();
+  await expect(menu).not.toHaveAttribute('open');
+  await status(page).click();
+  await menu.getByRole('button', { name: 'Se connecter avec Google' }).click();
+  await expect(status(page)).toHaveText('Connecté');
+  await expect(menu.locator('summary img')).toHaveJSProperty('naturalWidth', 96);
+  await page.getByLabel('Compte et sauvegarde').click();
+  await expect(menu).toContainText('camille@example.org');
+  await expect(menu).toContainText('Ton brouillon reste sur cet appareil');
+  await shoot('brouillon');
+
+  await openFrozen(page);
+  await expect(status(page)).toHaveText('Synchronisé');
+  await shoot('synchronise');
+  identity.driveExpired = true;
+  await retry();
+  await expect(status(page)).toHaveText('Drive à réautoriser');
+  await shoot('reautoriser');
+  await status(page).click();
+  await menu.getByRole('button', { name: 'Se reconnecter à Google' }).click();
+  await expect(status(page)).toHaveText('Synchronisé');
+
+  session.offline = true;
+  await context.setOffline(true);
+  await retry();
+  await expect(status(page)).toHaveText('Hors connexion');
+  await context.setOffline(false);
+  session.offline = false;
+  identity.files.set('annee-2027.json', { version: 9, data: { format: 2 } });
+  await retry();
+  await expect(status(page)).toHaveText('Synchronisation à reprendre');
+  await shoot('reprendre');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
 });

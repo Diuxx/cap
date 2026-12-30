@@ -3,15 +3,16 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { menu } from '../app.menu';
 import { SyncStatus } from '../core/sync-status';
 import { YearStore } from '../core/year-store';
-import { YearSync } from '../core/year-sync';
 import { Icon } from '../shared/icon';
 import { ThemeToggle } from '../shared/theme-toggle';
 import { UpdateBanner } from '../shared/update-banner';
+import { AccountMenu } from './account-menu';
 import { YearConflictBanner } from './year-conflict';
 
 @Component({
   selector: 'cap-shell',
   imports: [
+    AccountMenu,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -42,19 +43,17 @@ import { YearConflictBanner } from './year-conflict';
           </nav>
         }
         <div class="nz-header-actions">
-          @if (sync.linked() && year().frozenOn) {
-            <a
-              class="nz-button nz-button-ghost nz-icon-button sync-link"
-              routerLink="/annee"
-              fragment="sauvegarde"
-              [class.attention]="status.needsAction()"
-              [attr.aria-label]="'Sauvegarde : ' + status.label()"
-              [title]="status.label()"
-            >
-              <svg [capIcon]="sync.state() === 'syncing' ? 'refresh-cw' : 'cloud'"></svg>
-            </a>
-          }
+          <button
+            class="nz-status-indicator sync-status"
+            type="button"
+            title="Voir le compte et la sauvegarde"
+            [attr.data-state]="status.tone()"
+            (click)="account.open($event)"
+          >
+            <span class="nz-status-dot" aria-hidden="true"></span>{{ status.label() }}
+          </button>
           <button capThemeToggle></button>
+          <details #account="capAccountMenu" capAccountMenu></details>
         </div>
       </header>
       <main class="nz-main">
@@ -67,7 +66,6 @@ import { YearConflictBanner } from './year-conflict';
 })
 export class Shell {
   protected readonly year = inject(YearStore).year;
-  protected readonly sync = inject(YearSync);
   protected readonly status = inject(SyncStatus);
   protected readonly menu = menu;
 }

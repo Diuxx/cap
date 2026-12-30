@@ -12,6 +12,7 @@ export interface IdentityUser {
   readonly id: number;
   readonly name: string | null;
   readonly email: string;
+  readonly picture: string | null;
 }
 
 export interface IdentitySession {

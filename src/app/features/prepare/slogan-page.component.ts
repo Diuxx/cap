@@ -1,7 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { describeIdentityError } from '../../core/identity-api';
-import { Notifications } from '../../core/notifications';
+import { SyncStatus } from '../../core/sync-status';
 import { YearBackup } from '../../core/year-backup';
 import { YearStore } from '../../core/year-store';
 import { YearSync } from '../../core/year-sync';
@@ -19,9 +18,8 @@ export class SloganPage {
   private readonly store = inject(YearStore);
   private readonly router = inject(Router);
   private readonly backup = inject(YearBackup);
-  private readonly notifications = inject(Notifications);
   protected readonly sync = inject(YearSync);
-  protected readonly linking = signal(false);
+  protected readonly status = inject(SyncStatus);
   protected readonly year = this.store.year;
   protected readonly missing = computed(() => !this.year().slogan.trim());
   /** Un import remplacerait le brouillon : il n'est proposé que s'il n'y a rien à perdre. */
@@ -36,17 +34,6 @@ export class SloganPage {
 
   protected async restore(file: File) {
     if (await this.backup.restore(file)) await this.router.navigateByUrl('/fil');
-  }
-
-  protected async link() {
-    this.linking.set(true);
-    try {
-      await this.sync.link();
-    } catch (error) {
-      this.notifications.show(describeIdentityError(error), { variant: 'error', duration: 8000 });
-    } finally {
-      this.linking.set(false);
-    }
   }
 
   protected next(event: Event) {

@@ -860,8 +860,48 @@ cap-day-grid {
   }
 }
 
-.sync-link.attention {
-  color: var(--color-error);
+// La pastille ouvre le menu du compte. Le design system la masque sur téléphone : elle y reste ici,
+// car c'est le seul endroit qui signale une sauvegarde arrêtée.
+.cap-shell .nz-header-actions > .sync-status {
+  display: inline-flex;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-soft);
+  }
+
+  @media (pointer: coarse) {
+    min-height: var(--control-touch-height);
+  }
+
+  @media (max-width: 590px) {
+    max-width: 124px;
+  }
+}
+
+// Initiale, avec la photo du compte par-dessus dès qu'elle arrive.
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-weight: 700;
+
+  img {
+    position: absolute;
+    inset: 0;
+  }
 }
 
 .update-banner {

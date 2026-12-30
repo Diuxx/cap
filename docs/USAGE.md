@@ -54,7 +54,8 @@ Changes made on two devices are merged. A post deleted on one and edited on the 
 field of a post, the device that synchronizes last wins. If the device and Drive hold two different years, nothing is
 sent until the user picks one; the other is first downloaded as an export, except a draft.
 
-One year file is limited to 1 MiB. Photos are separate files. The cloud button in the header shows the state.
+One year file is limited to 1 MiB. Photos are separate files. The header always shows the state in words, next to
+the Google account picture. Both open a menu with the useful action: sign in, authorize Drive again or synchronize.
 
 In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
 session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.
@@ -90,7 +91,7 @@ bash ops/check.sh
 | Command | Purpose |
 | --- | --- |
 | `bash ops/deploy.sh` | Test, build and publish a new release; no `sudo` after the first run |
-| `bash ops/deploy.sh --nginx` | Also reinstall the security headers after a change in `ops/nginx/` |
+| `bash ops/deploy.sh --nginx` | Also reinstall the security headers; needed after a change in `ops/nginx/`, which `check.sh` detects |
 | `bash ops/deploy.sh --rollback` | Return to the previous release |
 | `bash ops/check.sh` | Check pages, headers and HTTPS, without changing anything |
 | `bash ops/clean.sh` | Remove Path from the server after a confirmation; `--dry-run` only shows the plan |
