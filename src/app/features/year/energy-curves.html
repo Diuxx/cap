@@ -1,0 +1,71 @@
+<p class="hint energy-story" aria-live="polite">
+  @if (selected(); as goal) {
+    <strong>{{ goal.title }}</strong>
+  }
+  {{ story() }}
+</p>
+<svg
+  #chart
+  class="energy-chart"
+  role="img"
+  aria-label="Mètres gagnés par objectif au fil de l’année. Le détail par objectif suit."
+  [class.focused]="selected() || !highest()"
+  (pointermove)="point($event)"
+  (pointerleave)="leave()"
+  (click)="pick($event)"
+>
+  @for (level of levels(); track $index) {
+    <line
+      class="energy-level"
+      [attr.x1]="plot.left"
+      [attr.x2]="width() - plot.right"
+      [attr.y1]="level.y"
+      [attr.y2]="level.y"
+    />
+    <text text-anchor="end" [attr.x]="plot.left - 8" [attr.y]="level.y + 4">{{ level.label }}</text>
+  }
+  @for (month of months(); track $index) {
+    <text text-anchor="middle" [attr.x]="month.x" [attr.y]="height - 6">{{ month.name }}</text>
+  }
+  @if (pointer(); as x) {
+    <line
+      class="energy-pointer"
+      [attr.x1]="x"
+      [attr.x2]="x"
+      [attr.y1]="plot.top"
+      [attr.y2]="height - plot.bottom"
+    />
+  }
+  @for (curve of curves(); track curve.id) {
+    <path [attr.d]="curve.path" [attr.data-curve]="curve.tone" [class.selected]="curve.isSelected" />
+  }
+  @for (curve of curves(); track curve.id) {
+    <circle
+      [attr.cx]="curve.end.x"
+      [attr.cy]="curve.end.y"
+      [attr.r]="curve.isSelected ? 6.5 : 5"
+      [attr.data-curve]="curve.tone"
+      [class.selected]="curve.isSelected"
+    />
+  }
+  @if (value(); as value) {
+    <text class="energy-value" text-anchor="end" [attr.x]="value.x" [attr.y]="value.y">
+      {{ value.text }}
+    </text>
+  }
+</svg>
+<details class="nz-accordion">
+  <summary>
+    <span class="nz-accordion-title">Détail par objectif</span>
+    <span class="nz-accordion-meta">Au {{ readDate() }}</span>
+  </summary>
+  <div class="energy-list" [class.focused]="selected()">
+    @for (row of rows(); track row.id) {
+      <button type="button" [attr.aria-pressed]="row.id === selectedId()" (click)="toggle(row.id)">
+        <i [attr.data-curve]="row.tone" [class.selected]="row.id === selectedId()"></i>
+        {{ row.title }}
+        <strong>{{ row.meters }}</strong>
+      </button>
+    }
+  </div>
+</details>

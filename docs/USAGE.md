@@ -41,6 +41,10 @@ The large dot is today and the small crosses are posts, limited to the selected 
 When the app opens, the dot walks the ridge up to today and the clouds drift, unless the device asks for reduced motion.
 Selecting a goal also shows its details in a folded panel.
 
+The year screen draws one curve per goal, in meters gained. Click a curve to bring it forward and see which goal it last
+passed; where curves overlap, each click moves to the next one. The folded list below names every goal with its total.
+The axis starts with three months and grows with the year. The first eight goals have their own color, later ones stay gray.
+
 A goal can be marked as done from the goals screen, with a few last words. This posts a final 150 m milestone and uses no
 correction. Goals that are done or resting leave the feed filters and the post screen; their posts and meters stay, and
 their card still opens their history. Reopening a goal removes its final milestone.
