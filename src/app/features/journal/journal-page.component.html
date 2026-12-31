@@ -1,0 +1,188 @@
+@switch (view()) {
+  @case ('open') {
+    <cap-journal-editor (closed)="lock.close()" />
+  }
+  @case ('unreadable') {
+    <div class="page">
+      <h1>Journal illisible</h1>
+      <div class="nz-alert nz-alert-error" role="alert">
+        Path ne peut pas lire ton journal sur cet appareil. Rien n’a été effacé. Recharge la page.
+      </div>
+    </div>
+  }
+  @case ('welcome') {
+    <section class="journal-cover">
+      <svg capNotebook="open"></svg>
+      <div>
+        <h1>Un endroit rien qu’à toi</h1>
+        <p>
+          Une note par jour, chiffrée sur ton appareil. Personne d’autre ne peut la lire, pas même Path.
+        </p>
+        <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+        <button
+          class="nz-button nz-button-primary nz-control-lg"
+          type="button"
+          [disabled]="busy()"
+          (click)="start()"
+        >
+          Créer mon journal
+        </button>
+      </div>
+    </section>
+  }
+  @case ('device') {
+    <section class="journal-cover">
+      <svg capNotebook="closed"></svg>
+      <div>
+        <h1>L’ouvrir d’un geste ?</h1>
+        <p>
+          L’empreinte, le visage ou le code de cet appareil peut ouvrir ton journal. Toute personne qui
+          connaît ce code pourra aussi le lire.
+        </p>
+        <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+        <button
+          class="nz-button nz-button-primary nz-control-lg"
+          type="button"
+          [disabled]="busy()"
+          (click)="activate()"
+        >
+          Activer sur cet appareil
+        </button>
+        <button class="nz-button nz-button-ghost" type="button" (click)="go(null)">
+          Garder seulement le mot de passe
+        </button>
+      </div>
+    </section>
+  }
+  @case ('closed') {
+    <section class="journal-cover">
+      <svg capNotebook="closed"></svg>
+      <div>
+        <h1>Ton journal est fermé</h1>
+        <p>{{ closedText() }}</p>
+        @if (journalSync.other()) {
+          <p>Ton Drive contient un autre journal. Ouvre celui-ci pour les réunir.</p>
+        }
+        <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+        @if (store.opensWithDevice()) {
+          <button
+            class="nz-button nz-button-primary nz-control-lg"
+            type="button"
+            [disabled]="busy()"
+            (click)="openWithDevice()"
+          >
+            Ouvrir
+          </button>
+          <button class="nz-button nz-button-ghost" type="button" (click)="go('enter')">
+            Utiliser le mot de passe
+          </button>
+        } @else {
+          <button class="nz-button nz-button-primary nz-control-lg" type="button" (click)="go('enter')">
+            Ouvrir avec le mot de passe
+          </button>
+        }
+      </div>
+    </section>
+  }
+  @case ('enter') {
+    <form class="page" (submit)="openWithPassword($event, password.value)">
+      <h1>Ouvrir ton journal</h1>
+      <div class="nz-form-panel field">
+        <label for="password">Mot de passe du journal</label>
+        <input
+          #password
+          id="password"
+          class="nz-control-lg"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+      <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+      <button class="nz-button nz-button-primary nz-control-lg" [disabled]="busy()">
+        {{ busy() ? 'Ouverture…' : 'Ouvrir' }}
+      </button>
+      <button class="nz-button nz-button-ghost" type="button" (click)="go('forgot')">
+        Mot de passe oublié ?
+      </button>
+      <button class="nz-button nz-button-ghost" type="button" (click)="go(null)">Annuler</button>
+    </form>
+  }
+  @case ('forgot') {
+    <form class="page" (submit)="useRecoveryKey($event, recovery.value)">
+      <h1>Utiliser la clé de secours</h1>
+      <p>C’est la clé que tu as écrite sur papier en créant le journal.</p>
+      <div class="nz-form-panel field">
+        <label for="recovery">Clé de secours</label>
+        <input
+          #recovery
+          id="recovery"
+          class="nz-control-lg"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          required
+        />
+      </div>
+      <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+      <button class="nz-button nz-button-primary nz-control-lg" [disabled]="busy()">Continuer</button>
+      <button class="nz-button nz-button-ghost" type="button" (click)="go('enter')">
+        Revenir au mot de passe
+      </button>
+    </form>
+  }
+  @case ('recovery') {
+    <form class="page" (submit)="create($event)">
+      <h1>Note ta clé de secours</h1>
+      <p>
+        Si tu oublies ton mot de passe, elle seule rouvrira ton journal. Écris-la sur papier et garde-la
+        en lieu sûr.
+      </p>
+      @if (draft(); as draft) {
+        <cap-recovery-key [value]="draft.recoveryKey" />
+      }
+      <label class="nz-choice">
+        <input type="checkbox" required />
+        <span>Je l’ai écrite sur papier</span>
+      </label>
+      <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+      <button class="nz-button nz-button-primary nz-control-lg" [disabled]="busy()">Continuer</button>
+    </form>
+  }
+  @default {
+    <form class="page" (submit)="choosePassword($event, first.value, second.value)">
+      <h1>{{ view() === 'renew' ? 'Choisis un nouveau mot de passe' : 'Choisis un mot de passe' }}</h1>
+      <p>
+        Il servira sur un nouvel appareil, ou si l’empreinte ne marche pas. Prends-en un que tu
+        n’utilises nulle part ailleurs.
+      </p>
+      <div class="nz-form-panel field">
+        <label for="new-password">Mot de passe du journal</label>
+        <input
+          #first
+          id="new-password"
+          class="nz-control-lg"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <p class="hint">{{ passwordLength }} caractères minimum. Une phrase est plus facile à retenir.</p>
+      <div class="nz-form-panel field">
+        <label for="confirm-password">Confirme-le</label>
+        <input
+          #second
+          id="confirm-password"
+          class="nz-control-lg"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+      <button class="nz-button nz-button-primary nz-control-lg" [disabled]="busy()">
+        {{ busy() ? 'Préparation…' : 'Continuer' }}
+      </button>
+    </form>
+  }
+}

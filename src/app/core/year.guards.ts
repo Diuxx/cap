@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { correctionsLeft, isReady } from '../domain/year';
+import { JournalStore } from './journal/journal-store';
 import { YearStore } from './year-store';
 
 export const requireDraft: CanActivateFn = async () => {
@@ -36,4 +37,10 @@ export const requireCorrection: CanActivateFn = async () => {
   const router = inject(Router);
   await store.load();
   return correctionsLeft(store.year()) > 0 || router.parseUrl('/objectifs');
+};
+
+/** Le journal ne dépend pas de l'année, mais l'en-tête doit la connaître. */
+export const waitForJournal: CanActivateFn = async () => {
+  await Promise.all([inject(YearStore).load(), inject(JournalStore).load()]);
+  return true;
 };

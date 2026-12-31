@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { photoIdsOf } from '../domain/merge';
 import { Year, YearError } from '../domain/year';
 import { parseExport, serializeExport } from '../domain/year-export';
+import { downloadFile } from './download';
 import { Notifications } from './notifications';
 import { YearStore } from './year-store';
 
@@ -54,13 +55,7 @@ export class YearBackup {
       else missing++;
     }
     const content = serializeExport({ year, photos });
-    const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `path-${year.year}.json`;
-    link.click();
-    // Le navigateur lit l'adresse après le clic.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadFile(`path-${year.year}.json`, content, 'application/json');
     return missing;
   }
 

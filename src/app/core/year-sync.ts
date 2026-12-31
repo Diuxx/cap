@@ -3,6 +3,8 @@ import { isSameYear, mergeYears, photoIdsOf } from '../domain/merge';
 import { parseYear, planningYear, Year, YearError } from '../domain/year';
 import { isPhoto } from '../domain/year-export';
 import { describeIdentityError, IdentityApi, IdentityError, IdentityUser } from './identity-api';
+import { JournalStore } from './journal/journal-store';
+import { JournalSync } from './journal/journal-sync';
 import { YearBackup } from './year-backup';
 import { SyncRecord, YearStorage } from './year-storage';
 import { YearStore } from './year-store';
@@ -29,6 +31,8 @@ export interface YearConflict {
 }
 
 const retryDelay = 60_000;
+/** Le journal s'enregistre à chaque pause : attendre un peu évite un envoi par phrase. */
+const journalDelay = 4_000;
 const linkingKey = 'path-linking';
 const driveRefusals = [
   'DRIVE_NOT_CONNECTED',
@@ -50,12 +54,15 @@ export class YearSync {
   private readonly store = inject(YearStore);
   private readonly storage = inject(YearStorage);
   private readonly backup = inject(YearBackup);
+  private readonly journal = inject(JournalStore);
+  private readonly journalSync = inject(JournalSync);
   private readonly record = signal<SyncRecord | null>(null);
   private readonly base = signal<Year | null>(null);
   private running: Promise<void> | null = null;
   /** Téléchargements en cours : la même photo n'est demandée qu'une fois. */
   private readonly downloads = new Map<string, Promise<string | undefined>>();
   private retry: ReturnType<typeof setTimeout> | undefined;
+  private journalTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly state = signal<SyncState>('off');
   readonly failure = signal('');
@@ -63,19 +70,23 @@ export class YearSync {
   readonly conflict = signal<YearConflict | null>(null);
   readonly linked = computed(() => this.record() !== null);
   readonly syncedAt = computed(() => this.record()?.syncedAt ?? null);
-  /** Vrai si l'appareil a des changements que Drive n'a pas confirmés. */
-  readonly pending = computed(() => {
+  private readonly yearPending = computed(() => {
     const year = this.store.year();
     return this.linked() && year.frozenOn !== null && !isSameYear(year, this.base());
   });
+  /** Vrai si l'appareil a des changements que Drive n'a pas confirmés. */
+  readonly pending = computed(() => this.yearPending() || (this.linked() && this.journalSync.pending()));
   // Après les signaux que la lecture remplit.
   private readonly loaded = this.load();
 
   constructor() {
     effect(() => {
-      // Lire l'année, et pas seulement `pending`, relance l'envoi à chaque changement en attente.
+      // Lire l'année, et pas seulement `yearPending`, relance l'envoi à chaque changement en attente.
       this.store.year();
-      if (this.pending()) untracked(() => void this.sync());
+      if (this.yearPending()) untracked(() => void this.sync());
+    });
+    effect(() => {
+      if (this.journal.revision() && this.linked()) untracked(() => this.syncJournalSoon());
     });
     window.addEventListener('online', () => void this.sync());
     document.addEventListener('visibilitychange', () => {
@@ -107,8 +118,9 @@ export class YearSync {
     }
     this.user.set(user);
     const known = this.record();
-    // Tant qu'aucune année n'est figée ici, changer de compte ne mélange rien.
-    if (known && known.userId !== user.id && this.store.year().frozenOn) {
+    // Tant qu'aucune année n'est figée ici et qu'aucun journal n'existe, changer de compte ne mélange rien.
+    const hasData = this.store.year().frozenOn !== null || this.journal.exists();
+    if (known && known.userId !== user.id && hasData) {
       this.state.set('other-account');
       return false;
     }
@@ -188,9 +200,16 @@ export class YearSync {
     await this.sync();
   }
 
+  /** Passe le journal de cet appareil dans celui de Drive, que `password` ouvre. */
+  async uniteJournals(password: string) {
+    await navigator.locks.request('path-sync', () => this.journalSync.unite(password));
+    await this.sync();
+  }
+
   private async load() {
     try {
       await this.store.load();
+      await this.journal.load();
       this.base.set(await this.storage.readBase(this.store.year().year));
       this.record.set((await this.storage.readSync()) ?? null);
     } catch (error) {
@@ -215,15 +234,22 @@ export class YearSync {
     try {
       // Un changement a pu arriver pendant l'envoi : recommencer jusqu'à ce que tout soit parti.
       do await navigator.locks.request('path-sync', () => this.exchange());
-      while (this.state() === 'synced' && this.pending());
+      while (this.state() === 'synced' && this.yearPending());
+      if (this.state() === 'synced' && this.journalSync.sendable()) this.syncJournalSoon();
     } catch (error) {
       this.report(error);
     }
   }
 
+  private syncJournalSoon() {
+    clearTimeout(this.journalTimer);
+    this.journalTimer = setTimeout(() => void this.sync(), journalDelay);
+  }
+
   private async exchange() {
     await this.loaded;
     clearTimeout(this.retry);
+    clearTimeout(this.journalTimer);
     const record = this.record();
     if (!record || this.store.unreadable()) return;
     this.state.set('syncing');
@@ -241,6 +267,7 @@ export class YearSync {
     this.conflict.set(conflict);
     // `files` vient d'être lu, puis tenu à jour : ce qui y figure est bien dans Drive.
     if (!conflict) await this.storage.trimPhotos((id) => files.has(photoFileOf(id)));
+    await this.journalSync.exchange(files);
     await this.save({ ...record, syncedAt: new Date().toISOString() });
     this.state.set(conflict ? 'other-year' : 'synced');
   }
