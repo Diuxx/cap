@@ -296,6 +296,7 @@ test('laisse corriger librement avant le 1er janvier', async ({ page }) => {
   const link = page.getByRole('link', { name: 'Corrections libres jusqu’au 31 décembre' });
   for (let i = 1; i <= 4; i++) {
     await link.click();
+    await expect(page.getByLabel('Mon slogan')).not.toHaveValue('');
     await page.getByLabel('Mon slogan').fill(`Essai ${i}`);
     await page.getByRole('button', { name: 'Valider ma correction' }).click();
     await expect(page.getByText(`« Essai ${i} »`)).toBeVisible();

@@ -188,8 +188,13 @@ test('n’efface pas un brouillon commencé quand Drive a une année figée', as
   const { page } = await newDevice(browser);
   await openAt(page, '2027-06-18T10:00:00');
   await page.getByRole('button', { name: 'Retrouver mon année depuis Google Drive' }).click();
-  await expect(page.getByText('Ton Drive n’a pas encore d’année 2027')).toBeVisible();
+  const notice = page.locator('.page-banner').getByText('Ton Drive n’a pas encore d’année 2027');
+  await expect(notice).toBeVisible();
+  if (process.env['SCREENSHOTS'])
+    await page.screenshot({ path: `${process.env['SCREENSHOTS']}/sync-brouillon.png` });
   await writeYear(page);
+  // Il reste pendant toute la préparation : le formulaire ne bouge pas à la première lettre.
+  await expect(notice).toBeVisible();
   expect(identity.files.size).toBe(0);
 
   await firstDevice(browser);
@@ -347,7 +352,7 @@ test('explique un mauvais réglage de Nicolabz Identity dès la première page',
   identity.refusal = undefined;
   await page.getByRole('button', { name: 'Réessayer' }).click();
   await expect(status(page)).toHaveText('Connecté');
-  await expect(page.locator('.page-banner')).toHaveCount(0);
+  await expect(page.locator('.page-banner')).toContainText('Ton Drive n’a pas encore d’année 2027');
 });
 
 /** Année synchronisée où les posts avec photo sont séparés par beaucoup de texte. */

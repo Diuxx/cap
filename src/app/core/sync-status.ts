@@ -4,9 +4,9 @@ import { Notifications } from './notifications';
 import { YearStore } from './year-store';
 import { SyncState, YearSync } from './year-sync';
 
-/** Ce qui arrête la synchronisation et demande un geste. */
-export interface SyncProblem {
-  readonly kind: 'signed-out' | 'drive-refused' | 'other-account' | 'failed';
+/** Ce qui arrête la synchronisation et demande un geste, ou une information sur un brouillon. */
+export interface SyncNotice {
+  readonly kind: 'signed-out' | 'drive-refused' | 'other-account' | 'failed' | 'draft';
   readonly text: string;
 }
 
@@ -64,9 +64,9 @@ export class SyncStatus {
     return `Ton année est aussi dans ton Drive, à jour le ${day}.`;
   });
 
-  /** Garde le dernier problème pendant une nouvelle tentative, pour que le bandeau ne clignote pas. */
-  readonly problem = linkedSignal<{ state: SyncState; found: SyncProblem | null }, SyncProblem | null>({
-    source: () => ({ state: this.sync.state(), found: this.findProblem() }),
+  /** Garde le dernier message pendant une nouvelle tentative, pour que le bandeau ne clignote pas. */
+  readonly notice = linkedSignal<{ state: SyncState; found: SyncNotice | null }, SyncNotice | null>({
+    source: () => ({ state: this.sync.state(), found: this.findNotice() }),
     computation: ({ state, found }, previous) =>
       state === 'syncing' ? (previous?.value ?? null) : found,
   }).asReadonly();
@@ -99,7 +99,7 @@ export class SyncStatus {
     });
   }
 
-  private findProblem(): SyncProblem | null {
+  private findNotice(): SyncNotice | null {
     const kind = this.sync.state();
     switch (kind) {
       case 'signed-out':
@@ -116,6 +116,11 @@ export class SyncStatus {
         };
       case 'failed':
         return { kind, text: this.sync.failure() };
+      case 'synced': {
+        const { year, frozenOn } = this.year();
+        const text = `Ton Drive n’a pas encore d’année ${year}. La tienne s’y ajoutera une fois figée.`;
+        return frozenOn ? null : { kind: 'draft', text };
+      }
       default:
         return null;
     }

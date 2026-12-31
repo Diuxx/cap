@@ -27,20 +27,14 @@
   <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="missing()">
     Choisir mes objectifs
   </button>
-  @if (blank()) {
-    @if (sync.state() === 'off' || sync.state() === 'signed-out') {
-      <button
-        class="nz-button nz-button-ghost"
-        type="button"
-        [disabled]="status.busy()"
-        (click)="status.link()"
-      >
-        Retrouver mon année depuis Google Drive
-      </button>
-    } @else if (sync.state() === 'synced') {
-      <p class="hint" role="status">
-        Ton Drive n’a pas encore d’année {{ year().year }}. La tienne s’y ajoutera une fois figée.
-      </p>
-    }
+  @if (blank() && (sync.state() === 'off' || sync.state() === 'signed-out')) {
+    <button
+      class="nz-button nz-button-ghost"
+      type="button"
+      [disabled]="status.busy()"
+      (click)="status.link()"
+    >
+      Retrouver mon année depuis Google Drive
+    </button>
   }
 </form>
