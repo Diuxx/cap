@@ -27,6 +27,8 @@
   through `YearSync.findPhoto`, since the device may not hold it.
 - `core/sync-status.ts` turns the state into short labels, taken from the design system, and one useful action. The header
   indicator, `layout/account-menu.ts` and `layout/sync-banner.ts` all read it.
+- `layout/background-canvas.ts` draws the season or event behind the pages. `core/background/` holds its setting and
+  three JavaScript files copied from Pécule (`calendar.js`, `scenes.js`, `shapes.js`): keep them identical to the source.
 - `shared/hold-button.ts` asks for a 1.4 s press; keyboards and screen readers activate it twice.
 - `src/pwa/sw.js` serves the build files from one versioned cache. `scripts/build-offline.js` lists and
   hashes them after each build. `core/app-update.ts` reloads only when the user asks.

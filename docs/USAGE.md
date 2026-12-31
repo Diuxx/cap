@@ -45,6 +45,19 @@ A goal can be marked as done from the goals screen, with a few last words. This 
 correction. Goals that are done or resting leave the feed filters and the post screen; their posts and meters stay, and
 their card still opens their history. Reopening a goal removes its final milestone.
 
+## Animated background
+
+The pages show a scene behind their content: the season, or an event for a few days. Open **Fond animé** in the
+account menu to choose **Désactivé**, **Saisons** or **Saisons et fêtes** (default). The choice stays in this browser and
+is neither exported nor synchronized. **Voir l’aperçu** shows any scene until another screen opens.
+
+Scenes are drawn at 30 images per second at most and stop while the tab is hidden. With reduced motion set on the
+device, the scene is a still image.
+
+The scenes and dates are copied from Pécule (`budget-nicolabz`, `src/scripts/ui/background/`) into
+`src/app/core/background/`. Movable events, such as Lunar New Year or Diwali, are known until 2031; a test fails when
+`MOVABLE_EVENTS` in `calendar.js` has no future year left.
+
 ## Synchronization
 
 Nothing is sent until **Se connecter avec Google** is pressed, in the account menu. A frozen year then goes to the

@@ -15,6 +15,7 @@ Sharing and phone widgets are not built yet.
 - Synchronize the year across devices through your own Google Drive, if you choose to connect it.
 - Export the year with its photos, and import it on another device.
 - Install it as an app and use it offline.
+- See an animated background that follows the seasons and holidays, or turn it off.
 - Light and dark themes from the Nicolabz design system.
 
 ## Quick start

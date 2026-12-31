@@ -26,6 +26,24 @@
   }
 }
 
+.background {
+  position: fixed;
+  // S'arrête au-dessus de la barre de navigation basse.
+  inset: 0 0 var(--nz-mobile-nav-space, 0px);
+  width: 100%;
+  height: calc(100% - var(--nz-mobile-nav-space, 0px));
+  opacity: 0.5;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.background-fields {
+  display: grid;
+  gap: 16px;
+}
+
 .nowrap {
   white-space: nowrap;
 }

@@ -1,5 +1,15 @@
 import { expect, Page, test } from '@playwright/test';
-import { freeze, makePhoto, openAt, pickFile, post, review, writeYear } from './cap';
+import {
+  freeze,
+  makePhoto,
+  openAccount,
+  openAt,
+  openFrozen,
+  pickFile,
+  post,
+  review,
+  writeYear,
+} from './cap';
 
 // Ces tests relèvent aussi les erreurs du service worker.
 test.use({ serviceWorkers: 'allow' });
@@ -79,3 +89,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('règle le fond animé et montre un aperçu', async ({ page }) => {
+  const canvas = page.locator('canvas.background');
+  const picture = () => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFrozen(page);
+  await expect(canvas).toBeVisible();
+  const summer = await picture();
+
+  await openAccount(page);
+  await page.getByRole('button', { name: 'Fond animé' }).click();
+  await page.getByText('Désactivé', { exact: true }).click();
+  await expect(canvas).toBeHidden();
+  await page.getByLabel('Aperçu d’un fond').selectOption('christmas');
+  await page.getByRole('button', { name: 'Voir l’aperçu' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(canvas).toBeVisible();
+  expect(await picture()).not.toBe(summer);
+
+  await page.getByRole('link', { name: 'Année' }).click();
+  await expect(canvas).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(canvas).toBeHidden();
+});

@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, ElementRef, inject } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, output } from '@angular/core';
 import { Router } from '@angular/router';
 import { SyncStatus } from '../core/sync-status';
 import { YearBackup } from '../core/year-backup';
@@ -9,7 +9,7 @@ import { exportTypes } from '../domain/year-export';
 import { FilePicker } from '../shared/file-picker';
 import { Icon } from '../shared/icon';
 
-/** Compte Google, synchronisation et fichier d'export, au bout de l'en-tête. */
+/** Compte Google, synchronisation, fichier d'export et fond animé, au bout de l'en-tête. */
 @Component({
   selector: 'details[capAccountMenu]',
   imports: [FilePicker, Icon],
@@ -65,6 +65,9 @@ import { Icon } from '../shared/icon';
           <svg capIcon="upload"></svg>Importer un export
         </button>
       }
+      <button type="button" (click)="backgroundOpened.emit()">
+        <svg capIcon="sun"></svg>Fond animé
+      </button>
       @if (sync.user()) {
         <button type="button" [disabled]="status.busy()" (click)="status.logout()">
           <svg capIcon="log-out"></svg>Se déconnecter de Google
@@ -74,6 +77,8 @@ import { Icon } from '../shared/icon';
   `,
 })
 export class AccountMenu {
+  /** Le réglage s'ouvre hors du menu, qui se referme au clic. */
+  readonly backgroundOpened = output();
   protected readonly year = inject(YearStore).year;
   protected readonly sync = inject(YearSync);
   protected readonly status = inject(SyncStatus);

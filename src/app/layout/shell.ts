@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { menu } from '../app.menu';
 import { SyncStatus } from '../core/sync-status';
@@ -7,6 +7,8 @@ import { Icon } from '../shared/icon';
 import { ThemeToggle } from '../shared/theme-toggle';
 import { UpdateBanner } from '../shared/update-banner';
 import { AccountMenu } from './account-menu';
+import { BackgroundCanvas } from './background-canvas';
+import { BackgroundDialog } from './background-dialog';
 import { SyncBanner } from './sync-banner';
 import { YearConflictBanner } from './year-conflict';
 
@@ -14,6 +16,8 @@ import { YearConflictBanner } from './year-conflict';
   selector: 'cap-shell',
   imports: [
     AccountMenu,
+    BackgroundCanvas,
+    BackgroundDialog,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -25,6 +29,7 @@ import { YearConflictBanner } from './year-conflict';
   ],
   template: `
     <div class="nz-app-shell cap-shell">
+      <div class="nz-app-decoration"><canvas capBackground></canvas></div>
       <header class="nz-header">
         <a class="nz-brand" routerLink="/" aria-label="Path, accueil">
           <img class="nz-brand-mark" src="/brand/path.svg" width="48" height="34" alt="" />
@@ -54,7 +59,7 @@ import { YearConflictBanner } from './year-conflict';
             <span class="nz-status-label">{{ status.label() }}</span>
           </span>
           <button capThemeToggle></button>
-          <details capAccountMenu></details>
+          <details capAccountMenu (backgroundOpened)="choosingBackground.set(true)"></details>
         </div>
       </header>
       <main class="nz-main">
@@ -63,6 +68,9 @@ import { YearConflictBanner } from './year-conflict';
         <cap-year-conflict />
         <router-outlet />
       </main>
+      @if (choosingBackground()) {
+        <cap-background-dialog (closed)="choosingBackground.set(false)" />
+      }
     </div>
   `,
 })
@@ -70,4 +78,5 @@ export class Shell {
   protected readonly year = inject(YearStore).year;
   protected readonly status = inject(SyncStatus);
   protected readonly menu = menu;
+  protected readonly choosingBackground = signal(false);
 }
