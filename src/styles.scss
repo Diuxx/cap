@@ -667,17 +667,151 @@ cap-day-grid {
   clip-path: inset(50%);
 }
 
-.effort label {
-  display: flex;
-  justify-content: space-between;
+cap-energy-curves {
+  // Les couleurs data du design system se confondent en traits fins ; celles-ci restent distinctes,
+  // daltonisme compris, dans cet ordre. Après la huitième, une courbe reste grise tant qu'on ne la choisit pas.
+  --quiet: color-mix(in srgb, var(--color-text) 25%, var(--color-surface));
+  --curve0: #257de0;
+  --curve1: #f47230;
+  --curve2: #00b894;
+  --curve3: #f2a600;
+  --curve4: #ee7fac;
+  --curve5: #008a17;
+  --curve6: #6a4ce2;
+  --curve7: #ec4647;
+
+  display: grid;
   gap: 12px;
-  margin-bottom: 6px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+
+  [data-theme='dark'] & {
+    --curve0: #338ced;
+    --curve1: #e76624;
+    --curve2: #00a888;
+    --curve3: #d28e05;
+    --curve4: #e24d8b;
+    --curve5: #0aac23;
+    --curve6: #9887ef;
+    --curve7: #eb6263;
+  }
+
+  [data-curve] {
+    --curve: var(--quiet);
+  }
+  .selected {
+    --curve: var(--color-accent);
+  }
+  @for $i from 0 through 7 {
+    [data-curve='#{$i}'] {
+      --curve: var(--curve#{$i});
+    }
+  }
+  .focused [data-curve]:not(.selected) {
+    --curve: var(--quiet);
+  }
 }
 
-.effort strong {
-  white-space: nowrap;
+// Deux lignes toujours réservées : choisir une courbe ne décale pas le dessin.
+.energy-story {
+  min-height: 3em;
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--color-text);
+  }
+}
+
+.energy-chart {
+  display: block;
+  width: 100%;
+  height: 280px;
+  cursor: pointer;
+  touch-action: pan-y;
+
+  text {
+    fill: var(--color-text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--curve);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  path.selected {
+    stroke-width: 3.5;
+  }
+
+  circle {
+    fill: var(--curve);
+    stroke: var(--color-surface);
+    stroke-width: 2;
+  }
+
+  .energy-level {
+    stroke: var(--color-border);
+  }
+  .energy-pointer {
+    stroke: var(--color-control-border);
+  }
+
+  .energy-value {
+    fill: var(--color-text);
+    stroke: var(--color-surface);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-size: 15px;
+    font-weight: 650;
+  }
+}
+
+.energy-list {
+  display: grid;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-inline: -8px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--color-surface);
+      font-weight: 600;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  i {
+    flex: none;
+    width: 18px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--curve);
+  }
+
+  strong {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 }
 
 .landmark-list {

@@ -10,19 +10,7 @@
   </section>
   <section class="nz-panel year-panel">
     <h2>Où tu as mis ton énergie</h2>
-    @for (effort of efforts(); track effort.goal.id) {
-      <div class="effort">
-        <label [for]="'effort-' + effort.goal.id">
-          {{ effort.goal.title }} <strong>{{ effort.meters.toLocaleString('fr-FR') }} m</strong>
-        </label>
-        <progress
-          class="nz-progress"
-          [id]="'effort-' + effort.goal.id"
-          [max]="most()"
-          [value]="effort.meters"
-        ></progress>
-      </div>
-    }
+    <cap-energy-curves [year]="year()" [today]="today" />
   </section>
   <section class="nz-panel year-panel">
     <h2>Repères</h2>
