@@ -1,0 +1,60 @@
+<cap-dialog title="Partager en image" (closed)="closed.emit()">
+  <canvas
+    #canvas
+    class="share-preview"
+    role="img"
+    aria-label="Aperçu de l’image à partager"
+    width="1080"
+    height="1920"
+  ></canvas>
+  @if (failed()) {
+    <p class="hint" role="alert">L’image n’a pas pu être créée. Ferme cette fenêtre et réessaie.</p>
+  } @else if (missingPhoto()) {
+    <p class="hint">La photo n’est pas disponible pour l’instant : l’image est faite sans elle.</p>
+  }
+  <div class="nz-chip-list share-options" role="group" aria-label="Montrer sur l’image">
+    @if (photo() && post().text) {
+      <button
+        class="nz-chip"
+        type="button"
+        [attr.aria-pressed]="withPhoto()"
+        (click)="withPhoto.set(!withPhoto())"
+      >
+        Photo
+      </button>
+    }
+    <button
+      class="nz-chip"
+      type="button"
+      [attr.aria-pressed]="withGoal()"
+      (click)="withGoal.set(!withGoal())"
+    >
+      Objectif
+    </button>
+    <button
+      class="nz-chip"
+      type="button"
+      [attr.aria-pressed]="withSlogan()"
+      (click)="withSlogan.set(!withSlogan())"
+    >
+      Slogan
+    </button>
+  </div>
+  <div class="nz-dialog-actions">
+    <button
+      class="nz-button"
+      type="button"
+      [class.nz-button-primary]="!canShare()"
+      [class.nz-button-secondary]="canShare()"
+      [disabled]="!file.hasValue()"
+      (click)="download()"
+    >
+      <svg capIcon="download"></svg>Télécharger
+    </button>
+    @if (canShare()) {
+      <button class="nz-button nz-button-primary" type="button" (click)="share()">
+        <svg capIcon="send-horizontal"></svg>Partager
+      </button>
+    }
+  </div>
+</cap-dialog>

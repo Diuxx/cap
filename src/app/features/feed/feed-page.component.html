@@ -50,7 +50,7 @@
     </details>
   }
   @for (post of posts(); track post.id) {
-    <article [capPost]="post"></article>
+    <article [capPost]="post" (share)="shared.set(post)"></article>
     @if ($index === memoryPosition) {
       @if (memory(); as memory) {
         <aside class="nz-panel memory">
@@ -72,3 +72,6 @@
     </section>
   }
 </div>
+@if (shared(); as post) {
+  <cap-share-dialog [post]="post" (closed)="shared.set(null)" />
+}

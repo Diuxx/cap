@@ -1,14 +1,15 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
 import { altitudeOf, findMemory, newestFirst, nextLandmark, yearShare } from '../../domain/climb';
 import { formatLocalDate, toLocalDate } from '../../domain/local-date';
 import { GoalDetails } from '../../shared/goal-details';
-import { activeGoals } from '../../domain/year';
+import { activeGoals, Post } from '../../domain/year';
 import { Icon } from '../../shared/icon';
 import { ChipScroller } from './chip-scroller';
 import { Climb } from './climb';
 import { PostCard } from './post-card';
+import { ShareDialog } from './share-dialog';
 
 /** Le souvenir vient après trois posts récents, sauf si on le lit déjà juste en dessous. */
 const memoryPosition = 2;
@@ -16,7 +17,7 @@ const memoryDistance = 5;
 
 @Component({
   selector: 'cap-feed-page',
-  imports: [RouterLink, ChipScroller, Climb, GoalDetails, Icon, PostCard],
+  imports: [RouterLink, ChipScroller, Climb, GoalDetails, Icon, PostCard, ShareDialog],
   templateUrl: './feed-page.component.html',
 })
 export class FeedPage {
@@ -64,6 +65,8 @@ export class FeedPage {
     if (!post || this.posts().indexOf(post) < memoryDistance) return null;
     return { text: post.text, date: formatLocalDate(post.date) };
   });
+  /** Post dont l'image à partager est ouverte. */
+  protected readonly shared = signal<Post | null>(null);
   protected readonly memoryPosition = memoryPosition;
 
   protected filter(goalId: string | null) {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Notifications } from '../../core/notifications';
 import { YearStore } from '../../core/year-store';
@@ -17,6 +17,7 @@ import { PostPhoto } from './post-photo';
 })
 export class PostCard {
   readonly post = input.required<Post>({ alias: 'capPost' });
+  readonly share = output();
   private readonly store = inject(YearStore);
   private readonly sync = inject(YearSync);
   private readonly notifications = inject(Notifications);

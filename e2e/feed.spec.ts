@@ -487,3 +487,61 @@ test('montre l’année jour par jour', async ({ page }) => {
     if (folder) await page.screenshot({ path: `${folder}/annee-${width}.png` });
   }
 });
+
+test('partage un post en image, sans rien envoyer avant le geste', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: File[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async ({ files } = {}) => void shared.push(...(files ?? []));
+  });
+  const countShared = () =>
+    page.evaluate(() => (window as unknown as { shared: File[] }).shared.map(({ name }) => name));
+  await openFrozen(page);
+  await page.goto('/poster');
+  await page.getByLabel('Ta note').fill('Cinq kilomètres sans marcher !');
+  await pickFile(page, 'Ajouter une photo', await makePhoto(page, 900, 600));
+  await page.getByRole('button', { name: 'Poster', exact: true }).click();
+  await card(page, 'Cinq').getByRole('button', { name: 'Partager' }).click();
+
+  const dialog = page.getByRole('dialog');
+  const share = dialog.getByRole('button', { name: 'Partager', exact: true });
+  await expect(share).toBeEnabled();
+  expect(await countShared()).toEqual([]);
+
+  const save = async () => {
+    const downloading = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Télécharger' }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('path-2027-06-18.png');
+    return readFile(await download.path());
+  };
+  const withPhoto = await save();
+  // Largeur et hauteur, dans l'en-tête du PNG.
+  expect([withPhoto.readUInt32BE(16), withPhoto.readUInt32BE(20)]).toEqual([1080, 1920]);
+
+  for (const option of ['Photo', 'Objectif', 'Slogan']) {
+    const before = await save();
+    await dialog.getByRole('button', { name: option }).click();
+    await expect(share).toBeEnabled();
+    expect((await save()).equals(before)).toBe(false);
+  }
+  await share.click();
+  await expect.poll(countShared).toEqual(['path-2027-06-18.png']);
+  await dialog.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('propose le téléchargement seul sans partage natif, et signale une photo absente', async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.assign(navigator, { canShare: undefined }));
+  const post = { id: '1', goalId: 'course', kind: 'small', date: '2027-06-18', kept: false };
+  await openFrozen(page, { posts: [{ ...post, text: 'Trois kilomètres', photoId: 'perdue' }] });
+  await page.getByRole('article').getByRole('button', { name: 'Partager' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('La photo n’est pas disponible')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Télécharger' })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Partager' })).toBeHidden();
+  await expect(dialog.getByRole('button', { name: 'Photo' })).toBeHidden();
+});

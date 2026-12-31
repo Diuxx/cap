@@ -4,7 +4,7 @@
  */
 export const width = 192;
 /** Hauteur réservée au relief. Le ciel continue au-dessus, dans les valeurs négatives. */
-const height = 48;
+export const height = 48;
 
 const months = 12;
 const monthWidth = 15;
@@ -59,6 +59,12 @@ export function trailTo(position: number) {
   }
   return path;
 }
+
+/** Drapeau du 31 décembre. */
+export const flag = `M${ridgeAt(12).x} ${ridgeAt(12).y}v-10h-1v1h-2v1h-2v1h2v1h2v6h1z`;
+/** Point du jour et son contour, à placer sur la crête. */
+export const dot = 'M-1-6h3v1h1v3h-1v1h-3v-1h-1v-3h1z';
+export const dotEdge = 'M-1-7h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z';
 
 export const ridge = silhouette(ridgeTops);
 export const range = silhouette(farTops);
@@ -131,14 +137,18 @@ export const stars = [
   .map(([x, y]) => `M${x} ${y}h1v1h-1z`)
   .join('');
 
-/** Ciel en aplats, de haut en bas. Le passage de l'un à l'autre se fait en damier. */
-export const skyBands = [-46, -22, -2, 14].map((y, index, all) => ({
-  level: index + 1,
-  y,
-  height: (all[index + 1] ?? height) - y,
-  sparse: checker(y - 6, 3, 4),
-  dense: checker(y - 3, 3, 2),
-}));
+export const skyBands = skyFrom([-46, -22, -2, 14]);
+
+/** Ciel en aplats, de haut en bas, à partir de leurs hauteurs. Le passage de l'un à l'autre se fait en damier. */
+export function skyFrom(tops: readonly number[]) {
+  return tops.map((y, index) => ({
+    level: index + 1,
+    y,
+    height: (tops[index + 1] ?? height) - y,
+    sparse: checker(y - 6, 3, 4),
+    dense: checker(y - 3, 3, 2),
+  }));
+}
 
 /** Lignes de pixels espacés, décalés une ligne sur deux. À tracer avec un tiret d'un pixel. */
 function checker(y: number, count: number, gap: number) {

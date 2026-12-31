@@ -49,6 +49,13 @@ A goal can be marked as done from the goals screen, with a few last words. This 
 correction. Goals that are done or resting leave the feed filters and the post screen; their posts and meters stay, and
 their card still opens their history. Reopening a goal removes its final milestone.
 
+## Sharing a post
+
+**Partager** on a post opens a preview of a 1080 x 1920 PNG image: the feed landscape, with the dot on the day of the post,
+the note and its photo. The photo, the goal title and the slogan can each be shown or hidden; the slogan is hidden at first.
+Long notes use smaller text. The image is drawn on the device, and nothing leaves it before **Partager** (the share
+window of the device, where the browser can share files) or **Télécharger**. Journal notes cannot be shared.
+
 ## Animated background
 
 The pages show a scene behind their content: the season, or an event for a few days. Open **Fond animé** in the
