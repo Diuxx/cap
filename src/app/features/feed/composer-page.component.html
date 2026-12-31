@@ -55,6 +55,8 @@
     </div>
     @if (photo(); as source) {
       <img class="chosen-photo" [src]="source" alt="Photo choisie" />
+    } @else if (photoAway()) {
+      <p class="hint">La photo de ce post est dans ton Drive. Elle reste jointe.</p>
     }
     <div class="actions">
       <button
@@ -63,9 +65,11 @@
         [disabled]="readingPhoto()"
         (picked)="choosePhoto($event)"
       >
-        {{ readingPhoto() ? 'Lecture…' : photo() ? 'Changer la photo' : 'Ajouter une photo' }}
+        {{
+          readingPhoto() ? 'Lecture…' : photo() || photoAway() ? 'Changer la photo' : 'Ajouter une photo'
+        }}
       </button>
-      @if (photo()) {
+      @if (photo() || photoAway()) {
         <button class="nz-button nz-button-ghost" type="button" (click)="removePhoto()">
           Retirer la photo
         </button>

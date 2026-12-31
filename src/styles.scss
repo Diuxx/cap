@@ -483,6 +483,15 @@ cap-goal-details {
     border-radius: var(--radius-md);
     object-fit: cover;
   }
+
+  cap-post-photo {
+    display: block;
+  }
+
+  // Proche de la hauteur d'une photo : la suite du fil bouge peu quand elle arrive.
+  .photo-wait {
+    height: 240px;
+  }
 }
 
 .post-text {

@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Notifications } from '../../core/notifications';
 import { YearStore } from '../../core/year-store';
+import { YearSync } from '../../core/year-sync';
 import { formatRecentDate, toLocalDate } from '../../domain/local-date';
 import { addPost, changePost, kinds, Post, removePost } from '../../domain/year';
 import { GoalBadge } from '../../shared/goal-badge';
@@ -17,6 +18,7 @@ import { PostPhoto } from './post-photo';
 export class PostCard {
   readonly post = input.required<Post>({ alias: 'capPost' });
   private readonly store = inject(YearStore);
+  private readonly sync = inject(YearSync);
   private readonly notifications = inject(Notifications);
   protected readonly kind = computed(() => kinds[this.post().kind]);
   /** Jalon posté en accomplissant l'objectif. */
@@ -37,8 +39,8 @@ export class PostCard {
     const post = this.post();
     const index = this.store.year().posts.indexOf(post);
     const { photoId } = post;
-    // Lue avant l'effacement, pour pouvoir annuler.
-    const photo = photoId ? await this.store.readPhoto(photoId).catch(() => undefined) : undefined;
+    // Lue avant l'effacement, ici ou dans Drive, pour pouvoir annuler.
+    const photo = photoId ? await this.sync.findPhoto(photoId).catch(() => undefined) : undefined;
     const remove = photoId ? [photoId] : [];
     if (!(await this.store.commit((year) => removePost(year, post.id), { remove }))) return;
     const put = photoId && photo ? { [photoId]: photo } : {};

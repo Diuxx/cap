@@ -56,7 +56,9 @@ Changes made on two devices are merged. A post deleted on one and edited on the 
 field of a post, the device that synchronizes last wins. If the device and Drive hold two different years, nothing is
 sent until the user picks one; the other is first downloaded as an export, except a draft.
 
-One year file is limited to 1 MiB. Photos are separate files. The header always shows the state in words, next to
+One year file is limited to 1 MiB. Photos are separate files. A device downloads a photo when its post comes near the
+screen, and keeps the last 30 seen. It never deletes a photo that is not in Drive, nor anything when no account is
+connected. Older photos then exist only in Drive: exporting the year gathers them all in one file. The header always shows the state in words, next to
 the Google account picture. The picture opens a menu with
 the useful action (sign in, authorize Drive again or synchronize), the export and the import. When synchronization
 stops and needs the user, a banner under the header of every page says why and offers the action.

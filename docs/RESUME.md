@@ -16,11 +16,15 @@
   change to the latest record in one transaction. Photos change in the same transaction. Unknown data is refused and left untouched.
 - `core/year-store.ts` holds the opened year in a signal, shows draft edits at once and queues their writes.
   `commit` saves first and displays afterwards; every change to a frozen year uses it.
-- `core/year-sync.ts` keeps frozen years and photos identical in IndexedDB and Drive, through `core/identity-api.ts`
+- `core/year-sync.ts` keeps frozen years identical in IndexedDB and Drive, through `core/identity-api.ts`
   (Nicolabz Identity, application `path`, files `annee-<year>.json` and `photo-<id>.json`). It keeps the last common
   version in `sync-annee-<year>`; `domain/merge.ts` does a three-way merge with it, so posts need no dates or deletion marks.
   A web lock runs one synchronization at a time across tabs. Two different frozen years are never merged:
   `layout/year-conflict.ts` asks which one to keep.
+- Photos taken on a device are sent at once. Others are downloaded by `YearSync.photo` when their post comes within one
+  screen; `features/feed/post-photo.ts` unloads them beyond that and keeps their height. After a synchronization,
+  `YearStorage.trimPhotos` keeps the last 30 seen and only deletes local copies that Drive has just listed. Read a photo
+  through `YearSync.findPhoto`, since the device may not hold it.
 - `core/sync-status.ts` turns the state into short labels, taken from the design system, and one useful action. The header
   indicator, `layout/account-menu.ts` and `layout/sync-banner.ts` all read it.
 - `shared/hold-button.ts` asks for a 1.4 s press; keyboards and screen readers activate it twice.

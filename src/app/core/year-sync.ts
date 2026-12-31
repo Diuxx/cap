@@ -39,7 +39,11 @@ const driveRefusals = [
 const fileOf = (year: number) => `annee-${year}.json`;
 const photoFileOf = (id: string) => `photo-${id}.json`;
 
-/** Garde l'année figée et ses photos identiques sur l'appareil et dans Google Drive. */
+/**
+ * Garde l'année figée identique sur l'appareil et dans Google Drive. Les photos prises ici partent
+ * aussitôt ; celles des autres appareils ne sont téléchargées qu'à l'affichage. Seules les
+ * dernières vues restent sur l'appareil.
+ */
 @Injectable({ providedIn: 'root' })
 export class YearSync {
   private readonly api = inject(IdentityApi);
@@ -49,14 +53,14 @@ export class YearSync {
   private readonly record = signal<SyncRecord | null>(null);
   private readonly base = signal<Year | null>(null);
   private running: Promise<void> | null = null;
+  /** Téléchargements en cours : la même photo n'est demandée qu'une fois. */
+  private readonly downloads = new Map<string, Promise<string | undefined>>();
   private retry: ReturnType<typeof setTimeout> | undefined;
 
   readonly state = signal<SyncState>('off');
   readonly failure = signal('');
   readonly user = signal<IdentityUser | null>(null);
   readonly conflict = signal<YearConflict | null>(null);
-  /** Augmente quand une photo arrive de Drive. */
-  readonly receivedPhotos = signal(0);
   readonly linked = computed(() => this.record() !== null);
   readonly syncedAt = computed(() => this.record()?.syncedAt ?? null);
   /** Vrai si l'appareil a des changements que Drive n'a pas confirmés. */
@@ -113,6 +117,31 @@ export class YearSync {
     return true;
   }
 
+  /** Photo à afficher. Venue de Drive, elle est gardée sur l'appareil parmi les dernières vues. */
+  async photo(id: string): Promise<string | undefined> {
+    const stored = await this.storage.readPhoto(id);
+    const photo = stored ?? (await this.findPhoto(id));
+    if (photo && !stored) await this.storage.savePhoto(this.store.year().year, id, photo);
+    if (photo) await this.storage.markSeen(id);
+    return photo;
+  }
+
+  /**
+   * Photo de l'appareil ou, à défaut, de Drive, sans la garder. Renvoie undefined si elle n'est nulle
+   * part, et échoue si Drive ne répond pas.
+   */
+  async findPhoto(id: string): Promise<string | undefined> {
+    const stored = await this.storage.readPhoto(id);
+    await this.loaded;
+    if (stored || !this.linked()) return stored;
+    let download = this.downloads.get(id);
+    if (!download) {
+      download = this.download(id).finally(() => this.downloads.delete(id));
+      this.downloads.set(id, download);
+    }
+    return download;
+  }
+
   reconnect() {
     this.api.redirect(this.state() === 'drive-refused' ? 'drive' : 'google');
   }
@@ -129,7 +158,8 @@ export class YearSync {
     if (!conflict) return;
     await this.running;
     const local = await this.storage.read(conflict.remote.year);
-    if (local?.frozenOn) await this.backup.save(local, (id) => this.storage.readPhoto(id));
+    // Une photo encore dans Drive ne sera plus accessible ensuite : sans elle, rien n'est remplacé.
+    if (local?.frozenOn) await this.backup.saveReplaced(local, (id) => this.findPhoto(id));
     await this.storage.absorb(conflict.remote, (_base, _stored, remote) => remote);
     this.conflict.set(null);
     await this.store.refresh();
@@ -145,7 +175,7 @@ export class YearSync {
     const local = await this.storage.read(remote.year);
     if (!local?.frozenOn) return;
     const files = new Set(await this.api.list());
-    await this.backup.save(remote, (id) => this.download(id, files));
+    await this.backup.saveReplaced(remote, (id) => this.download(id));
     try {
       await this.api.write(fileOf(remote.year), version, local);
       await this.storage.writeBase(local);
@@ -209,6 +239,8 @@ export class YearSync {
       conflict = (await this.exchangeYear(year, files)) ?? conflict;
     }
     this.conflict.set(conflict);
+    // `files` vient d'être lu, puis tenu à jour : ce qui y figure est bien dans Drive.
+    if (!conflict) await this.storage.trimPhotos((id) => files.has(photoFileOf(id)));
     await this.save({ ...record, syncedAt: new Date().toISOString() });
     this.state.set(conflict ? 'other-year' : 'synced');
   }
@@ -252,7 +284,6 @@ export class YearSync {
         await this.storage.writeBase(merged);
       }
       if (this.store.year().year === year) this.base.set(merged);
-      await this.receivePhotos(merged, files);
       return null;
     }
   }
@@ -273,20 +304,14 @@ export class YearSync {
     }
   }
 
-  private async receivePhotos(year: Year, files: Set<string>) {
-    const present = await this.storage.photoIds();
-    for (const id of photoIdsOf(year)) {
-      if (present.has(id)) continue;
-      const data = await this.download(id, files);
-      if (!data) continue;
-      await this.storage.savePhoto(id, data);
-      this.receivedPhotos.update((count) => count + 1);
+  private async download(id: string) {
+    let data: unknown;
+    try {
+      ({ data } = await this.api.read(photoFileOf(id)));
+    } catch (error) {
+      if (error instanceof IdentityError && error.code === 'SYNC_FILE_NOT_FOUND') return undefined;
+      throw error;
     }
-  }
-
-  private async download(id: string, files: Set<string>) {
-    if (!files.has(photoFileOf(id))) return undefined;
-    const { data } = await this.api.read(photoFileOf(id));
     const photo = (data as { data?: unknown } | null)?.data;
     if (isPhoto(photo)) return photo;
     console.warn('Photo de Drive illisible :', id);

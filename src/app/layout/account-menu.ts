@@ -56,7 +56,7 @@ import { Icon } from '../shared/icon';
         }
       }
       @if (year().frozenOn) {
-        <button type="button" (click)="backup.download()">
+        <button type="button" (click)="download()">
           <svg capIcon="download"></svg>Exporter mon année
         </button>
       }
@@ -95,6 +95,10 @@ export class AccountMenu {
   constructor() {
     const menu = inject<ElementRef<HTMLDetailsElement>>(ElementRef).nativeElement;
     afterNextRender(() => window.nicolabzComponents.initializeDropdown(menu));
+  }
+
+  protected download() {
+    return this.backup.download((id) => this.sync.findPhoto(id));
   }
 
   protected async restore(file: File) {

@@ -6,6 +6,10 @@ const storeName = 'files';
 const keyOf = (year: number) => `annee-${year}`;
 const photoPrefix = 'photo-';
 const photoKeyOf = (id: string) => photoPrefix + id;
+/** Photos affichées sur cet appareil, de la plus ancienne à la plus récente. */
+const seenKey = 'photos-vues';
+/** Assez pour revenir en arrière dans le fil sans télécharger de nouveau. */
+const keptPhotos = 30;
 const syncKey = 'sync';
 const baseKeyOf = (year: number) => `sync-annee-${year}`;
 
@@ -62,15 +66,48 @@ export class YearStorage {
     return result;
   }
 
-  /** Identifiants des photos présentes, sans lire les images. */
-  async photoIds(): Promise<Set<string>> {
-    const keys = (await this.transact('readonly', (store) => store.getAllKeys())) as string[];
-    const photos = keys.filter((key) => key.startsWith(photoPrefix));
-    return new Set(photos.map((key) => key.slice(photoPrefix.length)));
+  /** Garde une photo venue de Drive, sauf si son post a été supprimé entre-temps. */
+  async savePhoto(year: number, id: string, data: string) {
+    await this.transact('readwrite', (store) => {
+      const reading = store.get(keyOf(year));
+      reading.onsuccess = () => {
+        if (reading.result && photoIdsOf(reading.result).includes(id)) store.put(data, photoKeyOf(id));
+      };
+      return reading;
+    });
   }
 
-  async savePhoto(id: string, data: string) {
-    await this.transact('readwrite', (store) => store.put(data, photoKeyOf(id)));
+  /** Note qu'une photo vient d'être affichée : les plus récentes sont les dernières effacées. */
+  async markSeen(id: string) {
+    await this.transact('readwrite', (store) => {
+      const reading = store.get(seenKey);
+      reading.onsuccess = () => {
+        const others = ((reading.result ?? []) as string[]).filter((other) => other !== id);
+        store.put([...others, id].slice(-keptPhotos), seenKey);
+      };
+      return reading;
+    });
+  }
+
+  /**
+   * Ne garde que les dernières photos vues. `isSafe` dit si une photo est aussi dans Drive : sinon elle
+   * reste, quel que soit le nombre. Rien n'est effacé ailleurs que sur cet appareil.
+   */
+  async trimPhotos(isSafe: (id: string) => boolean) {
+    await this.transact('readwrite', (store) => {
+      const seen = store.get(seenKey);
+      const reading = store.getAllKeys();
+      reading.onsuccess = () => {
+        const rank = (id: string) => ((seen.result ?? []) as string[]).indexOf(id);
+        const ids = (reading.result as string[])
+          .filter((key) => key.startsWith(photoPrefix))
+          .map((key) => key.slice(photoPrefix.length));
+        const excess = Math.max(0, ids.length - keptPhotos);
+        const removable = ids.filter(isSafe).sort((a, b) => rank(a) - rank(b));
+        for (const id of removable.slice(0, excess)) store.delete(photoKeyOf(id));
+      };
+      return reading;
+    });
   }
 
   async readSync() {

@@ -14,6 +14,7 @@ import { Notifications } from '../../core/notifications';
 import { reducePhoto } from '../../core/photo';
 import { PostContent, PostDraft } from '../../core/post-draft';
 import { YearStore } from '../../core/year-store';
+import { YearSync } from '../../core/year-sync';
 import { altitudeOf, lastLandmark } from '../../domain/climb';
 import { toLocalDate } from '../../domain/local-date';
 import { activeGoals, addPost, changePost, Kind, kinds, limits, postDates } from '../../domain/year';
@@ -28,6 +29,7 @@ export class ComposerPage implements OnDestroy {
   /** Post à modifier, dans l'adresse. Absent pour un nouveau post. */
   readonly id = input<string>();
   private readonly store = inject(YearStore);
+  private readonly sync = inject(YearSync);
   private readonly router = inject(Router);
   private readonly notifications = inject(Notifications);
   private readonly draft = inject(PostDraft);
@@ -54,7 +56,7 @@ export class ComposerPage implements OnDestroy {
   });
   private readonly storedPhoto = resource({
     params: () => this.edited()?.photoId ?? undefined,
-    loader: ({ params }) => this.store.readPhoto(params),
+    loader: ({ params }) => this.sync.photo(params),
   });
   protected readonly content = linkedSignal<unknown, PostContent>({
     source: this.id,
@@ -67,9 +69,12 @@ export class ComposerPage implements OnDestroy {
     if (this.photoChanged() || !this.edited()?.photoId) return this.content().photo;
     return this.storedPhoto.hasValue() ? this.storedPhoto.value() : null;
   });
+  private readonly keepsPhoto = computed(() => !this.photoChanged() && !!this.edited()?.photoId);
+  /** La photo est encore dans Drive, qui ne répond pas. */
+  protected readonly photoAway = computed(() => this.keepsPhoto() && !!this.storedPhoto.error());
   protected readonly ready = computed(() => {
-    const keepsPhoto = !this.photoChanged() && !!this.edited()?.photoId;
-    const filled = this.content().text.trim() !== '' || this.content().photo !== null || keepsPhoto;
+    const filled =
+      this.content().text.trim() !== '' || this.content().photo !== null || this.keepsPhoto();
     return filled && this.content().date !== '' && !this.saving() && !this.readingPhoto();
   });
 

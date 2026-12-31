@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { Browser, expect, Page, test } from '@playwright/test';
 import { card, makePhoto, openAt, openFrozen, pickFile, post, slogan, writeYear } from './cap';
 import { FakeIdentity } from './identity';
@@ -347,4 +348,222 @@ test('explique un mauvais réglage de Nicolabz Identity dès la première page',
   await page.getByRole('button', { name: 'Réessayer' }).click();
   await expect(status(page)).toHaveText('Connecté');
   await expect(page.locator('.page-banner')).toHaveCount(0);
+});
+
+/** Année synchronisée où les posts avec photo sont séparés par beaucoup de texte. */
+async function deviceWithPhotos(browser: Browser) {
+  const first = await firstDevice(browser);
+  const photo = await makePhoto(first.page, 800, 600);
+  for (const text of ['Vieille photo', 'Photo récente']) {
+    await goTo(first.page, 'Poster');
+    await first.page.getByLabel('Ta note').fill(text);
+    await pickFile(first.page, 'Ajouter une photo', photo);
+    await expect(first.page.getByAltText('Photo choisie')).toBeVisible();
+    await first.page.getByRole('button', { name: 'Poster', exact: true }).click();
+    await expect(card(first.page, text)).toBeVisible();
+    if (text === 'Photo récente') break;
+    for (let i = 0; i < 12; i++) await post(first.page, { text: `Note ${i}` });
+  }
+  await synced(first.page);
+  await expect.poll(() => identity.photos.length).toBe(2);
+  await expect.poll(() => identity.year.posts.length).toBe(14);
+  return first;
+}
+
+const image = (page: Page, text: string) =>
+  card(page, text).getByRole('img', { name: 'Photo de cette avancée' });
+
+test('ne télécharge une photo que lorsque son post approche, puis la garde', async ({ browser }) => {
+  await deviceWithPhotos(browser);
+  const { page, session } = await secondDevice(browser);
+  await expect(image(page, 'Photo récente')).toBeVisible();
+  expect(identity.photoReads).toHaveLength(1);
+
+  // Hors ligne, une photo jamais vue le dit sans bloquer le reste.
+  session.offline = true;
+  await card(page, 'Vieille photo').scrollIntoViewIfNeeded();
+  await expect(card(page, 'Vieille photo')).toContainText('Cette photo est dans ton Drive.');
+  if (process.env['SCREENSHOTS'])
+    await page.screenshot({ path: `${process.env['SCREENSHOTS']}/photo-drive.png` });
+  await card(page, 'Vieille photo').getByRole('link', { name: 'Modifier' }).click();
+  await expect(page.getByText('Elle reste jointe.')).toBeVisible();
+  await goTo(page, 'Fil');
+  await card(page, 'Vieille photo').scrollIntoViewIfNeeded();
+  await expect(card(page, 'Vieille photo')).toContainText('Cette photo est dans ton Drive.');
+
+  session.offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(image(page, 'Vieille photo')).toBeVisible();
+  expect(identity.photoReads).toHaveLength(2);
+
+  // Gardées ici : plus rien à télécharger, même hors ligne.
+  session.offline = true;
+  await page.reload();
+  await expect(image(page, 'Photo récente')).toBeVisible();
+  await card(page, 'Vieille photo').scrollIntoViewIfNeeded();
+  await expect(image(page, 'Vieille photo')).toBeVisible();
+  expect(identity.photoReads).toHaveLength(2);
+});
+
+test('exporte aussi les photos restées dans Drive, ou dit ce qui manque', async ({ browser }) => {
+  await deviceWithPhotos(browser);
+  const { page, session } = await secondDevice(browser);
+  await expect(image(page, 'Photo récente')).toBeVisible();
+  const exported = async () => {
+    const download = page.waitForEvent('download');
+    await account(page).click();
+    await page.getByRole('button', { name: 'Exporter mon année' }).click();
+    return JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  };
+  session.offline = true;
+  expect(Object.keys((await exported()).photos)).toHaveLength(1);
+  await expect(page.getByText('il manque 1 photo de ton Drive')).toBeVisible();
+  session.offline = false;
+  expect(Object.keys((await exported()).photos)).toHaveLength(2);
+  await expect(page.getByText('Ton année est exportée.')).toBeVisible();
+});
+
+test('rend la photo d’un post supprimé puis rétabli', async ({ browser }) => {
+  await deviceWithPhotos(browser);
+  const { page } = await secondDevice(browser);
+  // Supprimé sans que sa photo ait été affichée.
+  await card(page, 'Vieille photo')
+    .getByRole('button', { name: 'Supprimer ce post' })
+    .evaluate((button: HTMLElement) => button.click());
+  await expect.poll(() => identity.photos).toHaveLength(1);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect.poll(() => identity.photos).toHaveLength(2);
+  await card(page, 'Vieille photo').scrollIntoViewIfNeeded();
+  await expect(image(page, 'Vieille photo')).toBeVisible();
+});
+
+test('ne remplace pas une année dont une photo ne peut pas être récupérée', async ({ browser }) => {
+  await deviceWithPhotos(browser);
+  const { page } = await secondDevice(browser);
+  await expect(image(page, 'Photo récente')).toBeVisible();
+  // Un autre appareil a mis une autre année dans Drive.
+  const { version, data } = identity.files.get('annee-2027.json')!;
+  identity.files.set('annee-2027.json', { version: version + 1, data: { ...data, ...otherYear } });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('button', { name: 'Prendre celle de Drive' }).click();
+  identity.refusal = 'DRIVE_UNAVAILABLE';
+  await page.getByRole('dialog').getByRole('button', { name: 'Remplacer' }).click();
+  await expect(page.getByText('n’a pas répondu correctement')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
+
+  identity.refusal = undefined;
+  await page.getByRole('button', { name: 'Prendre celle de Drive' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: 'Remplacer' }).click();
+  const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(Object.keys(saved.photos)).toHaveLength(2);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(otherYear.slogan);
+});
+
+const photosOnDevice = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const opening = indexedDB.open('cap', 1);
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction('files').objectStore('files').getAllKeys();
+          reading.onsuccess = () => {
+            opening.result.close();
+            const keys = reading.result as string[];
+            resolve(keys.filter((key) => key.startsWith('photo-')));
+          };
+        };
+      }),
+  );
+
+/** Remplit l'année d'un appareil avec 40 posts en photo, par un import. */
+async function importPhotos(page: Page) {
+  const data = `data:image/jpeg;base64,${(await makePhoto(page, 400, 300)).buffer.toString('base64')}`;
+  const day = (i: number) => new Date(Date.UTC(2027, 0, 2 + i)).toISOString().slice(0, 10);
+  const posts = Array.from({ length: 40 }, (_, i) => ({
+    ...{ id: `p${i}`, goalId: 'course', kind: 'small', date: day(i), text: `Photo ${i}.` },
+    ...{ photoId: `image-${i}`, kept: false },
+  }));
+  await openFrozen(page);
+  await account(page).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter mon année' }).click();
+  const { type, year } = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
+  const photos = Object.fromEntries(posts.map(({ photoId }) => [photoId, data]));
+  await account(page).click();
+  await pickFile(page, 'Importer un export', {
+    name: 'path-2027.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ type, year: { ...year, posts }, photos })),
+  });
+  await expect(page.getByText('Ton année 2027 est là.')).toBeVisible();
+}
+
+test('garde les 30 dernières photos vues, une fois les autres dans Drive', async ({ browser }) => {
+  const { page, session } = await newDevice(browser);
+  await importPhotos(page);
+  // Sans compte, puis sans envoi possible, rien n'est effacé.
+  await page.reload();
+  await expect(image(page, 'Photo 39.')).toBeVisible();
+  expect(await photosOnDevice(page)).toHaveLength(40);
+  identity.refusal = 'DRIVE_UNAVAILABLE';
+  await signIn(page);
+  await expect(status(page)).toHaveText('Synchronisation à reprendre');
+  expect(await photosOnDevice(page)).toHaveLength(40);
+
+  identity.refusal = undefined;
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await synced(page);
+  expect(identity.photos).toHaveLength(40);
+  const kept = await photosOnDevice(page);
+  expect(kept).toHaveLength(30);
+  expect(kept).toContain('photo-image-39');
+
+  // Une photo effacée revient de Drive, et rien n'y est supprimé.
+  await goTo(page, 'Fil');
+  const removed = Array.from({ length: 40 }, (_, i) => i).find(
+    (i) => !kept.includes(`photo-image-${i}`),
+  )!;
+  await image(page, `Photo ${removed}.`)
+    .or(card(page, `Photo ${removed}.`))
+    .first()
+    .scrollIntoViewIfNeeded();
+  await expect(image(page, `Photo ${removed}.`)).toBeVisible();
+  expect(identity.photoReads).toContain(`photo-image-${removed}.json`);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(async () => (await photosOnDevice(page)).length).toBe(30);
+  expect(await photosOnDevice(page)).toContain(`photo-image-${removed}`);
+  expect(identity.photos).toHaveLength(40);
+
+  // Un nettoyage n'efface jamais une photo que Drive n'a pas.
+  session.offline = true;
+  await goTo(page, 'Poster');
+  await page.getByLabel('Ta note').fill('Pas encore envoyée');
+  await pickFile(page, 'Ajouter une photo', await makePhoto(page, 300, 200));
+  await expect(page.getByAltText('Photo choisie')).toBeVisible();
+  await page.getByRole('button', { name: 'Poster', exact: true }).click();
+  await expect(image(page, 'Pas encore envoyée')).toBeVisible();
+  expect(await photosOnDevice(page)).toHaveLength(31);
+});
+
+test('décharge les photos loin de l’écran sans faire bouger le fil', async ({ browser }) => {
+  const { page } = await newDevice(browser);
+  await importPhotos(page);
+  await page.reload();
+  const images = page.getByRole('main').locator('article img');
+  await expect(images.first()).toBeVisible();
+  // Un premier passage mesure chaque photo.
+  const steps = async (direction: number) => {
+    for (let i = 0; i < 45; i++) {
+      await page.evaluate((by) => scrollBy({ top: by, behavior: 'instant' }), direction * 500);
+      await page.waitForTimeout(60);
+      expect(await images.count()).toBeLessThanOrEqual(8);
+    }
+  };
+  await steps(1);
+  await expect(image(page, 'Photo 0.')).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await steps(-1);
+  await expect(image(page, 'Photo 39.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
 });

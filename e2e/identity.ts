@@ -10,6 +10,8 @@ export class FakeIdentity {
   };
   files = new Map<string, { version: number; data: any }>();
   driveExpired = false;
+  /** Photos lues dans Drive, dans l'ordre. */
+  photoReads: string[] = [];
   /** Code d'erreur opposé à toute demande de fichiers. */
   refusal?: string;
   /** Envois acceptés de l'année, photos exclues. */
@@ -83,6 +85,7 @@ export class FakeIdentity {
         this.files.delete(name);
         return reply(200, { ok: true });
       }
+      if (!isYear && request.method() === 'GET') this.photoReads.push(name);
       return reply(200, { appId: 'path', name, updatedAt: null, ...file });
     });
     return device;
