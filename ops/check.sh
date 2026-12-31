@@ -30,6 +30,7 @@ check "page d'accueil" "$(status "$SITE/")" 200
 check "adresse interne" "$(status "$SITE/objectifs")" 200
 check "fichier absent" "$(status "$SITE/absent.js")" 404
 check "type du manifeste" "$(header "$SITE/manifest.webmanifest" content-type)" "application/manifest+json"
+check "image d'aperçu du lien" "$(header "$SITE/brand/path-share.png" content-type)" "image/png"
 check "service worker revérifié" "$(header "$SITE/sw.js" cache-control)" "no-cache"
 
 expected="$(sed -n 's/^add_header Content-Security-Policy "\(.*\)" always;$/\1/p' "$PROJECT_DIR/ops/nginx/headers.conf")"
