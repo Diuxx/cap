@@ -137,7 +137,8 @@ To change the domain:
 
 1. On every device, synchronize or export the year: the new address starts with empty storage.
 2. Point the DNS record of the new domain to the server, and add its origin to `path` in Nicolabz Identity.
-3. On the server:
+3. Replace the domain in the link preview tags (`og:url` and `og:image`) of `src/index.html`, which need full addresses.
+4. On the server:
 
    ```bash
    bash ops/clean.sh
@@ -145,7 +146,7 @@ To change the domain:
    bash ops/check.sh https://new.example.org
    ```
 
-4. On every device, open the new address and get the year back from Google Drive or from the export.
+5. On every device, open the new address and get the year back from Google Drive or from the export.
 
 The site is offline between the two commands. Later updates need no `--domain=`. Let's Encrypt limits how many
 certificates one domain can get per week, so avoid repeating this for the same domain.

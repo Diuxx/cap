@@ -6,8 +6,10 @@ import { join, relative, resolve, sep } from 'node:path';
 const output = resolve(import.meta.dirname, '../dist/browser');
 const source = await readFile(resolve(import.meta.dirname, '../src/pwa/sw.js'), 'utf8');
 
+// L'image d'aperçu ne sert qu'aux sites où le lien est partagé.
+const onlineOnly = ['LICENSE', 'sw.js', 'path-share.png'];
 const files = (await readdir(output, { recursive: true, withFileTypes: true }))
-  .filter((entry) => entry.isFile() && entry.name !== 'LICENSE' && entry.name !== 'sw.js')
+  .filter((entry) => entry.isFile() && !onlineOnly.includes(entry.name))
   .map((entry) => join(entry.parentPath, entry.name))
   .sort();
 
