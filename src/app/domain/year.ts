@@ -6,7 +6,7 @@ export const limits = {
   why: 300,
   lines: 1000,
   post: 500,
-  /** À partir du 1er janvier. Avant, elles sont libres. */
+  /** À partir du 1er février. Avant, elles sont libres. */
   corrections: 3,
 } as const;
 const format = 1;
@@ -191,12 +191,12 @@ export function planOf(year: Year): Plan {
   return { slogan, goals: [...known.values()] };
 }
 
-/** Avant le 1er janvier, on peut corriger librement : l'année n'a pas commencé. */
-export function isBeforeYear(year: Year, date: string) {
-  return date < `${year.year}-01-01`;
+/** Jusqu'au 31 janvier, on peut corriger librement : le temps d'essayer ses objectifs. */
+export function isCorrectionFree(year: Year, date: string) {
+  return date < `${year.year}-02-01`;
 }
 
-/** Corrections restantes pour l'année. Celles d'avant le 1er janvier ne comptent pas. */
+/** Corrections restantes pour l'année. Celles d'avant le 1er février ne comptent pas. */
 export function correctionsLeft(year: Year) {
   const counted = year.corrections.filter((correction) => !isFree(year, correction));
   // Deux appareils hors ligne peuvent dépasser la limite ensemble : il n'en reste alors aucune.
@@ -355,7 +355,7 @@ export function parseYear(value: unknown): Year {
 }
 
 function isFree(year: Year, { at }: Correction) {
-  return isBeforeYear(year, toLocalDate(new Date(at)));
+  return isCorrectionFree(year, toLocalDate(new Date(at)));
 }
 
 function requireDraft(year: Year) {

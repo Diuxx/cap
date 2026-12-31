@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
 import { toLocalDate } from '../../domain/local-date';
-import { isBeforeYear, tidy } from '../../domain/year';
+import { isCorrectionFree, tidy } from '../../domain/year';
 import { GoalCard } from '../../shared/goal-card';
 import { HoldButton } from '../../shared/hold-button';
 import { Icon } from '../../shared/icon';
@@ -17,7 +17,7 @@ export class ReviewPage {
   private readonly store = inject(YearStore);
   private readonly router = inject(Router);
   protected readonly year = computed(() => tidy(this.store.year()));
-  protected readonly free = computed(() => isBeforeYear(this.year(), toLocalDate(new Date())));
+  protected readonly free = computed(() => isCorrectionFree(this.year(), toLocalDate(new Date())));
   protected readonly vow = vow;
 
   protected async freeze() {

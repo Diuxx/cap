@@ -18,7 +18,7 @@ import {
   correctionsLeft,
   emptyGoal,
   Goal,
-  isBeforeYear,
+  isCorrectionFree,
   isSamePlan,
   limits,
   Plan,
@@ -100,7 +100,7 @@ export class CorrectionPage {
   }
 
   private isFree() {
-    return isBeforeYear(this.store.year(), toLocalDate(new Date()));
+    return isCorrectionFree(this.store.year(), toLocalDate(new Date()));
   }
 
   protected async confirm() {

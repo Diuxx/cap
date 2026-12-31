@@ -8,7 +8,7 @@ Sharing and phone widgets are not built yet.
 ## Features
 
 - Write a slogan and one or more goals, why each one matters and how to move toward it; the draft is saved as you type.
-- Review the year, then hold a button to freeze it. Corrections are free until December 31, then limited to three.
+- Review the year, then hold a button to freeze it. Corrections are free until January 31, then limited to three.
 - Post what moved, with a photo if you like, in a private feed. Each post climbs a few meters; nothing goes down
   after a pause.
 - Mark a goal as done or let it rest, reread old notes and look back at the whole year.

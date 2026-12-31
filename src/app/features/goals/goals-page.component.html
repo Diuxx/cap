@@ -4,7 +4,7 @@
     <div class="vow-head">
       <small><svg capIcon="lock"></svg>Figés le {{ frozenOn() }}</small>
       @if (free()) {
-        <a routerLink="/objectifs/corriger">Corrections libres jusqu’au 31 décembre</a>
+        <a routerLink="/objectifs/corriger">Corrections libres jusqu’au 31 janvier</a>
       } @else if (left()) {
         <a routerLink="/objectifs/corriger">
           {{ left() > 1 ? left() + ' corrections possibles' : '1 correction possible' }}

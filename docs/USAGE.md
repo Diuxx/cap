@@ -32,7 +32,7 @@ is hidden while a draft is in progress, since an import would replace it.
 Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
 feed can no longer be opened: export it before December 31.
 
-Until December 31, a frozen year can be corrected freely. From January 1, it accepts three
+Until January 31, a frozen year can be corrected freely. From February 1, it accepts three
 corrections, from the goals screen. One correction can change the slogan and the texts, and add goals. Frozen goals are
 never removed. Leaving without confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
 

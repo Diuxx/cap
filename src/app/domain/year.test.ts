@@ -206,7 +206,7 @@ describe('fil', () => {
 describe('corrections', () => {
   const frozen = freeze(draft(), draft(), '2026-12-31');
   const correction = (id: string, slogan: string) => {
-    return { id, at: `2027-0${id}-01T10:00:00.000Z`, slogan, goals: frozen.goals };
+    return { id, at: `2027-0${Number(id) + 1}-02T10:00:00.000Z`, slogan, goals: frozen.goals };
   };
   const apply = (year: Year, id: string, slogan: string) =>
     correct(year, planOf(year), correction(id, slogan));
@@ -220,17 +220,17 @@ describe('corrections', () => {
     expect(() => apply(year, '4', 'Slogan 4')).toThrow('no-corrections');
   });
 
-  it('ne compte pas celles d’avant le 1er janvier, à l’heure de l’appareil', () => {
+  it('ne compte pas celles d’avant le 1er février, à l’heure de l’appareil', () => {
     const at = (year: Year, date: Date, slogan: string) =>
       correct(year, planOf(year), {
         ...{ id: slogan, at: date.toISOString(), slogan, goals: frozen.goals },
       });
     let year = frozen;
-    for (let i = 0; i < 5; i++) year = at(year, new Date(2026, 11, 31, 23, 50 + i), `Libre ${i}`);
+    for (let i = 0; i < 5; i++) year = at(year, new Date(2027, 0, 31, 23, 50 + i), `Libre ${i}`);
     expect(correctionsLeft(year)).toBe(3);
-    for (let i = 0; i < 3; i++) year = at(year, new Date(2027, 0, 1, 0, i), `Compté ${i}`);
+    for (let i = 0; i < 3; i++) year = at(year, new Date(2027, 1, 1, 0, i), `Compté ${i}`);
     expect(correctionsLeft(year)).toBe(0);
-    expect(() => at(year, new Date(2027, 0, 2), 'Trop')).toThrow('no-corrections');
+    expect(() => at(year, new Date(2027, 1, 2), 'Trop')).toThrow('no-corrections');
   });
 
   it('ne compte pas une correction sans changement', () => {

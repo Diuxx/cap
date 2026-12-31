@@ -8,7 +8,7 @@ import {
   complete,
   correctionsLeft,
   Goal,
-  isBeforeYear,
+  isCorrectionFree,
   kinds,
   Post,
   postDates,
@@ -32,8 +32,8 @@ export class GoalsPage {
   protected readonly plan = this.store.plan;
   protected readonly frozenOn = computed(() => formatLocalDate(this.year().frozenOn!));
   protected readonly left = computed(() => correctionsLeft(this.year()));
-  /** Avant le 1er janvier : corrections libres. */
-  protected readonly free = computed(() => isBeforeYear(this.year(), toLocalDate(new Date())));
+  /** Jusqu'au 31 janvier : corrections libres. */
+  protected readonly free = computed(() => isCorrectionFree(this.year(), toLocalDate(new Date())));
   protected readonly completing = signal<Goal | null>(null);
   protected readonly reopening = signal<Goal | null>(null);
   /** Les objectifs accomplis passent en dernier. */
