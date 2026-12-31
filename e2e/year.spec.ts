@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import {
   card,
   freeze,
@@ -44,9 +44,27 @@ test('prépare une année, la fige et la retrouve après un rechargement', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(slogan);
 });
 
+/** Brouillon de 2027 tel qu'il est enregistré sur l'appareil. */
+const storedDraft = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const opening = indexedDB.open('cap', 1);
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction('files').objectStore('files').get('annee-2027');
+          reading.onsuccess = () => {
+            opening.result.close();
+            resolve(JSON.stringify(reading.result ?? null));
+          };
+        };
+      }),
+  );
+
 test('garde le brouillon et ne fige pas sur un appui court', async ({ page }) => {
   await openAt(page);
   await writeYear(page);
+  // L'écriture suit la frappe de quelques millisecondes ; un test peut recharger avant elle.
+  await expect.poll(() => storedDraft(page)).toContain('Trouver un groupe');
   await page.reload();
   await expect(page.getByLabel('Comment je vais avancer')).toHaveValue(
     'Sortir deux fois par semaine\n\nTrouver un groupe',

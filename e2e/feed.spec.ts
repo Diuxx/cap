@@ -307,6 +307,7 @@ test('situe le jour et les avancées sur la crête de l’année', async ({ page
 });
 
 test('anime le paysage à l’ouverture, une seule fois', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openFrozen(page);
   const today = page.locator('.climb-today');
   const left = async () => (await today.boundingBox())!.x;

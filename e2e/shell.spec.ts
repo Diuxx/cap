@@ -93,10 +93,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('règle le fond animé et montre un aperçu', async ({ page }) => {
   const canvas = page.locator('canvas.background');
   const picture = () => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openFrozen(page);
   await expect(canvas).toBeVisible();
+  const first = await picture();
+  await expect.poll(picture).not.toBe(first);
+
+  // Avec les animations réduites, l'image est fixe.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(200);
   const summer = await picture();
+  await page.waitForTimeout(200);
+  expect(await picture()).toBe(summer);
 
   await openAccount(page);
   await page.getByRole('button', { name: 'Fond animé' }).click();
