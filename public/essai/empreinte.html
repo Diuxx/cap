@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr" data-palette="plum">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <title>Essai de l’empreinte · Path</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/path-tab.svg" />
+    <script src="/nicolabz/theme.js"></script>
+    <link rel="stylesheet" href="/nicolabz/styles/fonts.css" />
+    <link rel="stylesheet" href="/nicolabz/styles/theme.css" />
+    <link rel="stylesheet" href="/nicolabz/styles/themes/plum.css" />
+    <link rel="stylesheet" href="/nicolabz/styles/typography.css" />
+    <link rel="stylesheet" href="/nicolabz/styles/components.css" />
+    <link rel="stylesheet" href="/nicolabz/styles/layout.css" />
+    <link rel="stylesheet" href="/essai/empreinte.css" />
+    <script src="/essai/empreinte.js" defer></script>
+  </head>
+  <body class="nz-base">
+    <main>
+      <h1>Essai de l’empreinte</h1>
+      <p>
+        Cette page vérifie que cet appareil peut ouvrir un journal chiffré avec ton empreinte, ton visage
+        ou son code. Rien n’est envoyé.
+      </p>
+      <button class="nz-button nz-button-primary nz-control-lg" id="create" type="button">
+        1. Activer sur cet appareil
+      </button>
+      <button class="nz-button nz-button-primary nz-control-lg" id="open" type="button" disabled>
+        2. Ouvrir le texte chiffré
+      </button>
+      <div class="nz-alert nz-alert-info" id="result" role="status">Commence par le premier bouton.</div>
+      <p class="details" id="details"></p>
+      <p class="details">
+        L’essai crée une clé d’accès nommée « Essai Path ». Tu peux ensuite la supprimer dans les mots de
+        passe et clés d’accès de ton appareil.
+      </p>
+    </main>
+  </body>
+</html>

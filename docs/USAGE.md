@@ -79,6 +79,12 @@ stops and needs the user, a banner under the header of every page says why and o
 In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
 session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.
 
+## Device key trial
+
+`/essai/empreinte.html` checks that a device can protect an encryption key with a fingerprint, a face or its code
+(WebAuthn PRF extension). Nothing is sent and no Path data is read. The page is temporary, is not linked from the
+application and stays out of the offline cache. It needs HTTPS, or `localhost`.
+
 ## Install and update
 
 Use the browser menu. After
