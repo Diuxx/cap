@@ -5,14 +5,15 @@
   <h1>Corriger mon cap</h1>
   <p>
     @if (free()) {
-      Tu peux corriger librement jusqu’au 31 décembre. Ensuite, tu auras 3 corrections pour l’année.
+      Tu peux corriger et ajouter des objectifs librement jusqu’au 31 décembre. Ensuite, tu auras 3
+      corrections pour l’année.
     } @else if (left() > 1) {
       Il te reste {{ left() }} corrections cette année.
     } @else {
       C’est ta dernière correction de l’année.
     }
     @if (!free()) {
-      Tu peux tout reprendre en une seule fois.
+      Tu peux tout reprendre et ajouter des objectifs en une seule fois.
     }
   </p>
   <div class="nz-form-panel field">
@@ -33,9 +34,17 @@
     <section
       [capGoalWindow]="goal"
       [number]="$index + 1"
+      [removable]="$index >= frozenGoals()"
       [(opened)]="opened"
       (changed)="change(goal.id, $event)"
+      (removed)="removing.set(goal)"
     ></section>
+  }
+  <button #addButton class="nz-button nz-button-secondary" type="button" (click)="add()">
+    <svg capIcon="plus"></svg>Ajouter un objectif
+  </button>
+  @if (untitled()) {
+    <p class="hint">Donne un titre à chaque objectif pour valider.</p>
   }
   <button class="nz-button nz-button-primary nz-control-lg" type="submit" [disabled]="!ready()">
     Valider ma correction
@@ -57,4 +66,7 @@
       <button class="nz-button nz-button-primary" type="button" (click)="confirm()">Corriger</button>
     </div>
   </cap-dialog>
+}
+@if (removing(); as goal) {
+  <cap-remove-goal-dialog [goal]="goal" (confirmed)="remove(goal.id)" (closed)="removing.set(null)" />
 }

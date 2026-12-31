@@ -32,8 +32,9 @@ is hidden while a draft is in progress, since an import would replace it.
 Photos are reduced to 1280 px JPEG files on the device, which also removes their location. When a year ends, its
 feed can no longer be opened: export it before December 31.
 
-Until December 31, a frozen year can be corrected freely. From January 1, it accepts three corrections of its slogan and the texts of its goals, from the goals screen. Leaving without
-confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
+Until December 31, a frozen year can be corrected freely. From January 1, it accepts three
+corrections, from the goals screen. One correction can change the slogan and the texts, and add goals. Frozen goals are
+never removed. Leaving without confirming costs nothing. There is no way to unfreeze a year. To start again during development, clear the site data.
 
 A slogan holds up to 140 characters. Behind it, the feed draws the year as a pixel art ridge with one peak per month.
 The large dot is today and the small crosses are posts, limited to the selected goal. Peak heights measure nothing.

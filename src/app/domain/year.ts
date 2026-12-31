@@ -56,7 +56,7 @@ export interface Plan {
 }
 
 /**
- * Nouveau slogan et mêmes objectifs, reformulés après le gel. Chaque correction est gardée en
+ * Nouveau slogan et objectifs reformulés ou ajoutés après le gel. Chaque correction est gardée en
  * entier : deux appareils pourront réunir les leurs, et la plus récente s'applique.
  */
 export interface Correction extends Plan {
@@ -126,7 +126,11 @@ export function toSingleLine(slogan: string) {
 /** L'identifiant vient de l'appelant : rejouer le même changement donne le même résultat. */
 export function addGoal(year: Year, id: string): Year {
   requireDraft(year);
-  return { ...year, goals: [...year.goals, { id, title: '', why: '', lines: [] }] };
+  return { ...year, goals: [...year.goals, emptyGoal(id)] };
+}
+
+export function emptyGoal(id: string): Goal {
+  return { id, title: '', why: '', lines: [] };
 }
 
 export function changeGoal(year: Year, id: string, changes: Partial<Omit<Goal, 'id'>>): Year {
@@ -174,10 +178,17 @@ export function freeze(stored: Year, reviewed: Year, today: string): Year {
   return { ...content, frozenOn: today };
 }
 
-/** Le slogan et les objectifs en vigueur, corrections comprises. */
+/**
+ * Le slogan et les objectifs en vigueur, corrections comprises. Un objectif ajouté sur un appareil
+ * pendant qu'un autre corrigeait manque à la correction la plus récente : il reste, à la suite.
+ */
 export function planOf(year: Year): Plan {
   const { slogan, goals } = year.corrections.at(-1) ?? year;
-  return { slogan, goals };
+  const known = new Map(goals.map((goal) => [goal.id, goal]));
+  for (const correction of year.corrections.slice().reverse()) {
+    for (const goal of correction.goals) if (!known.has(goal.id)) known.set(goal.id, goal);
+  }
+  return { slogan, goals: [...known.values()] };
 }
 
 /** Avant le 1er janvier, on peut corriger librement : l'année n'a pas commencé. */
@@ -199,8 +210,8 @@ export function isSamePlan(a: Plan, b: Plan) {
 }
 
 /**
- * Corrige le slogan ou les textes des objectifs, à partir de `previous`, le plan vu à l'écran.
- * Les objectifs restent les mêmes, car des posts leur sont liés.
+ * Corrige le slogan ou les textes des objectifs, ou ajoute des objectifs à la suite, à partir de
+ * `previous`, le plan vu à l'écran. Aucun objectif figé ne part, car des posts leur sont liés.
  */
 export function correct(year: Year, previous: Plan, correction: Correction): Year {
   requireFrozen(year);
@@ -208,8 +219,9 @@ export function correct(year: Year, previous: Plan, correction: Correction): Yea
   if (!isSamePlan(current, previous)) throw new YearError('changed-elsewhere');
   if (!isFree(year, correction) && !correctionsLeft(year)) throw new YearError('no-corrections');
   const next = tidy(correction);
-  const ids = (plan: Plan) => plan.goals.map((goal) => goal.id).join();
-  if (!next.slogan || ids(next) !== ids(current)) throw new YearError('incomplete');
+  const ids = next.goals.map((goal) => goal.id);
+  const kept = current.goals.every((goal, index) => goal.id === ids[index]);
+  if (!next.slogan || !kept || new Set(ids).size !== ids.length) throw new YearError('incomplete');
   // Ne rien changer ne doit pas coûter une correction.
   return isSamePlan(current, next) ? year : { ...year, corrections: [...year.corrections, next] };
 }
@@ -355,7 +367,7 @@ function requireFrozen(year: Year) {
 }
 
 function requireValidPost(year: Year, post: Post) {
-  const known = year.goals.some((goal) => goal.id === post.goalId);
+  const known = planOf(year).goals.some((goal) => goal.id === post.goalId);
   if (!known || !isPost(post) || (!post.text.trim() && !post.photoId)) throw new YearError('invalid');
 }
 

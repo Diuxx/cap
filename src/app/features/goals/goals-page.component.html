@@ -56,6 +56,13 @@
     </article>
   }
   @if (left()) {
+    <a
+      class="nz-button nz-button-secondary"
+      routerLink="/objectifs/corriger"
+      [queryParams]="{ ajout: '' }"
+    >
+      <svg capIcon="plus"></svg>Ajouter un objectif
+    </a>
     <a class="nz-button nz-button-secondary" routerLink="/objectifs/corriger">
       <svg capIcon="pencil"></svg>Corriger
       @if (!free()) {

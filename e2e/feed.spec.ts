@@ -92,6 +92,8 @@ test('garde, modifie, supprime puis restaure un post', async ({ page }) => {
   await card(page, 'Six').getByRole('button', { name: 'Supprimer ce post' }).click();
   await expect(page.getByRole('article')).toHaveCount(0);
   await page.getByRole('button', { name: 'Annuler' }).click();
+  // Le post revient à l'écran une fois enregistré.
+  await expect(page.getByRole('article')).toHaveCount(1);
   await page.reload();
   await expect(card(page, 'Six').getByRole('button', { name: 'Garder' })).toHaveAttribute(
     'aria-pressed',

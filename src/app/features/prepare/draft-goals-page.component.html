@@ -26,21 +26,5 @@
   }
 </div>
 @if (removing(); as goal) {
-  <cap-dialog title="Supprimer cet objectif ?" (closed)="removing.set(null)">
-    <p>
-      @if (goal.title.trim()) {
-        « {{ goal.title.trim() }} », son pourquoi et ses actions seront effacés.
-      } @else {
-        Cet objectif sans titre, son pourquoi et ses actions seront effacés.
-      }
-    </p>
-    <div class="nz-dialog-actions">
-      <button class="nz-button nz-button-secondary" type="button" (click)="removing.set(null)">
-        Annuler
-      </button>
-      <button class="nz-button nz-button-danger" type="button" (click)="remove(goal.id)">
-        Supprimer
-      </button>
-    </div>
-  </cap-dialog>
+  <cap-remove-goal-dialog [goal]="goal" (confirmed)="remove(goal.id)" (closed)="removing.set(null)" />
 }

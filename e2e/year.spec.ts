@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { freeze, holdButton, longSlogan, openAt, openFrozen, review, slogan, writeYear } from './cap';
+import {
+  card,
+  freeze,
+  holdButton,
+  longSlogan,
+  openAt,
+  openFrozen,
+  post,
+  review,
+  slogan,
+  writeYear,
+} from './cap';
 
 test('prépare une année, la fige et la retrouve après un rechargement', async ({ page }) => {
   await openAt(page);
@@ -195,6 +206,39 @@ test('permet trois corrections après le gel, puis aucune', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Courir 3' })).toBeVisible();
 });
 
+test('ajoute un objectif après le gel, au prix d’une correction', async ({ page }) => {
+  await openFrozen(page);
+  await page.goto('/objectifs');
+  await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
+  await expect(page.getByLabel('Mon objectif')).toBeFocused();
+  const submit = page.getByRole('button', { name: 'Valider ma correction' });
+  await expect(submit).toBeDisabled();
+  await page.keyboard.type('Lire douze livres');
+
+  // Seul un objectif pas encore validé peut être retiré.
+  await expect(page.getByRole('button', { name: 'Supprimer l’objectif 1' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ajouter un objectif' }).click();
+  await expect(submit).toBeDisabled();
+  await page.getByRole('button', { name: 'Supprimer l’objectif 4' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
+  const folder = process.env['SCREENSHOTS'];
+  if (folder) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole('button', { name: 'Déplier l’objectif 3' }).click();
+    await page.screenshot({ path: `${folder}/ajout-correction.png`, fullPage: true });
+  }
+  await submit.click();
+  await expect(page.getByRole('dialog')).toContainText('Il t’en restera 2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Corriger' }).click();
+  await expect(page.getByRole('heading', { name: 'Lire douze livres' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Corriger (2 restantes)' })).toBeVisible();
+  if (folder) await page.screenshot({ path: `${folder}/ajout-objectifs.png`, fullPage: true });
+
+  await post(page, { text: 'Premier chapitre', goal: 'Lire douze livres' });
+  await page.reload();
+  await expect(card(page, 'Premier chapitre')).toContainText('Lire douze livres');
+});
+
 test('ne compte pas une correction abandonnée', async ({ page }) => {
   await openFrozen(page);
   await page.goto('/objectifs/corriger');
@@ -238,6 +282,10 @@ test('laisse corriger librement avant le 1er janvier', async ({ page }) => {
     await page.getByRole('button', { name: 'Valider ma correction' }).click();
     await expect(page.getByText(`« Essai ${i} »`)).toBeVisible();
   }
+  await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
+  await page.getByLabel('Mon objectif').fill('Ajouté le 31 décembre');
+  await page.getByRole('button', { name: 'Valider ma correction' }).click();
+  await expect(page.getByRole('heading', { name: 'Ajouté le 31 décembre' })).toBeVisible();
   const folder = process.env['SCREENSHOTS'];
   if (folder) {
     await page.setViewportSize({ width: 360, height: 800 });

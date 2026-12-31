@@ -11,13 +11,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { YearStore } from '../../core/year-store';
 import { addGoal, changeGoal, Goal, isReady, removeGoal } from '../../domain/year';
-import { Dialog } from '../../shared/dialog';
 import { GoalWindow } from '../../shared/goal-window';
 import { Icon } from '../../shared/icon';
+import { RemoveGoalDialog } from '../../shared/remove-goal-dialog';
 
 @Component({
   selector: 'cap-draft-goals-page',
-  imports: [RouterLink, Dialog, GoalWindow, Icon],
+  imports: [RouterLink, GoalWindow, Icon, RemoveGoalDialog],
   templateUrl: './draft-goals-page.component.html',
 })
 export class DraftGoalsPage {

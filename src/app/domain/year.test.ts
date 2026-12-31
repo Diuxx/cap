@@ -248,6 +248,28 @@ describe('corrections', () => {
     expect(() => correct(year, planOf(frozen), correction('2', 'x'))).toThrow('changed-elsewhere');
   });
 
+  it('ajoute un objectif, au prix d’une correction', () => {
+    const added = { id: 'b', title: ' Lire ', why: '', lines: [''] };
+    const plan = { ...correction('1', frozen.slogan), goals: [...frozen.goals, added] };
+    const year = correct(frozen, planOf(frozen), plan);
+    expect(planOf(year).goals.at(-1)).toEqual({ id: 'b', title: 'Lire', why: '', lines: [] });
+    expect(correctionsLeft(year)).toBe(2);
+    const post = { id: '1', goalId: 'b', kind: 'step', date: '2027-02-07', text: 'x' } as const;
+    expect(addPost(year, { ...post, photoId: null, kept: false }).posts).toHaveLength(1);
+    expect(parseYear(structuredClone(year))).toEqual(year);
+    // Le même objectif deux fois, ou un objectif figé retiré.
+    for (const goals of [[...frozen.goals, added, added], [added]]) {
+      expect(() => correct(frozen, planOf(frozen), { ...plan, goals })).toThrow('incomplete');
+    }
+  });
+
+  it('garde un objectif ajouté pendant qu’un autre appareil corrigeait', () => {
+    const goals = [...frozen.goals, { id: 'b', title: 'Lire', why: '', lines: [] }];
+    const first = correct(frozen, planOf(frozen), { ...correction('1', 'Janvier'), goals });
+    const merged = restore(apply(frozen, '2', 'Février'), first);
+    expect(planOf(merged)).toEqual({ slogan: 'Février', goals });
+  });
+
   it('réunit les corrections de deux copies, la plus récente gagne', () => {
     const [first, second] = [apply(frozen, '1', 'Janvier'), apply(frozen, '2', 'Février')];
     expect(planOf(restore(first, second)).slogan).toBe('Février');
