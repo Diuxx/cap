@@ -21,8 +21,15 @@
   >
     <svg capIcon="heart"></svg>Garder
   </button>
-  <a class="nz-button nz-button-ghost" [routerLink]="['/poster', post().id]">
-    <svg capIcon="pencil"></svg>Modifier
+  <button class="nz-button nz-button-ghost" type="button" (click)="share.emit()">
+    <svg capIcon="send-horizontal"></svg>Partager
+  </button>
+  <a
+    class="nz-button nz-button-ghost nz-icon-button"
+    aria-label="Modifier ce post"
+    [routerLink]="['/poster', post().id]"
+  >
+    <svg capIcon="pencil"></svg>
   </a>
   <button
     class="nz-button nz-button-ghost nz-icon-button"

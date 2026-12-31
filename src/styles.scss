@@ -482,7 +482,7 @@ cap-goal-details {
     margin-top: 0;
   }
 
-  footer > :last-child {
+  footer > a {
     margin-inline-start: auto;
   }
 
@@ -517,6 +517,20 @@ cap-goal-details {
   font-size: 16px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.share-preview {
+  display: block;
+  // Laisse voir les choix et les boutons sans défiler.
+  height: min(56dvh, 560px);
+  margin-inline: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-scene-background);
+}
+
+.share-options {
+  justify-content: center;
+  margin-top: 16px;
 }
 
 .milestone {

@@ -25,6 +25,9 @@
   screen; `features/feed/post-photo.ts` unloads them beyond that and keeps their height. After a synchronization,
   `YearStorage.trimPhotos` keeps the last 30 seen and only deletes local copies that Drive has just listed. Read a photo
   through `YearSync.findPhoto`, since the device may not hold it.
+- `features/feed/share-dialog.ts` previews a post as an image. `share-image.ts` draws it on a canvas from `landscape.ts` and
+  the scene colors, and `text-fit.ts` picks the text size. The file is ready before the click, since Safari refuses a share
+  that starts after a wait. The preview is the canvas itself, because the Content Security Policy refuses `blob:` images.
 - `/note` is the encrypted journal; it does not depend on the year. `domain/journal.ts` holds the notes and their
   merge, `domain/journal-keys.ts` the stored formats. `core/journal/journal-crypto.ts` creates one random journal key, which
   encrypts one block per year with AES-256-GCM. That key is itself encrypted by the password (Argon2id, in a worker), the

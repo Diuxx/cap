@@ -50,7 +50,7 @@ let walkedOnce = false;
       <svg:path [attr.d]="scene.ridge" />
       <svg:path class="climb-ridge-light" [attr.d]="scene.ridgeLight" />
       <svg:path class="climb-walked" [attr.d]="walked()" />
-      <svg:path class="climb-flag" [attr.d]="flag" />
+      <svg:path class="climb-flag" [attr.d]="scene.flag" />
     </svg:g>
     @for (step of steps(); track step.id) {
       <svg:path
@@ -59,8 +59,8 @@ let walkedOnce = false;
       />
     }
     <svg:g class="climb-today" [attr.transform]="'translate(' + today().x + ' ' + today().y + ')'">
-      <svg:path class="climb-today-edge" d="M-1-7h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z" />
-      <svg:path d="M-1-6h3v1h1v3h-1v1h-3v-1h-1v-3h1z" />
+      <svg:path class="climb-today-edge" [attr.d]="scene.dotEdge" />
+      <svg:path [attr.d]="scene.dot" />
     </svg:g>
   `,
 })
@@ -71,7 +71,6 @@ export class Climb implements OnInit {
   protected readonly scene = landscape;
   /** Seconde copie des nuages, à gauche du cadre : elle entre quand la première sort. */
   protected readonly before = `translate(${-landscape.width} 0)`;
-  protected readonly flag = `M${landscape.ridgeAt(12).x} ${landscape.ridgeAt(12).y}v-10h-1v1h-2v1h-2v1h2v1h2v6h1z`;
   /** Part du parcours déjà montrée : 1 une fois le point arrivé au jour présent. */
   private readonly shown = signal(1);
   private readonly destroyRef = inject(DestroyRef);
