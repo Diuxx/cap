@@ -67,7 +67,7 @@ The scenes and dates are copied from Pécule (`budget-nicolabz`, `src/scripts/ui
 Nothing is sent until **Se connecter avec Google** is pressed, in the account menu. A frozen year then goes to the
 hidden application folder of the user's Google Drive, through Nicolabz Identity, after each change. A draft stays on the
 device until it is frozen. On another device, use **Retrouver mon année depuis Google Drive** on the first screen.
-The data is not encrypted by Path: Identity sees it in transit and Google stores it.
+The year is not encrypted by Path, unlike the [journal](#journal): Identity sees it in transit and Google stores it.
 
 Changes made on two devices are merged. A post deleted on one and edited on the other is kept. When both change the same
 field of a post, the device that synchronizes last wins. If the device and Drive hold two different years, nothing is
@@ -83,11 +83,41 @@ stops and needs the user, a banner under the header of every page says why and o
 In local development, Path calls an Identity service on `http://localhost:3000`; open Path with `localhost`, since the
 session cookie depends on it. Browser tests replace this service with `e2e/identity.ts`.
 
-## Device key trial
+## Journal
 
-`/essai/empreinte.html` checks that a device can protect an encryption key with a fingerprint, a face or its code
-(WebAuthn PRF extension). Nothing is sent and no Path data is read. The page is temporary, is not linked from the
-application and stays out of the offline cache. It needs HTTPS, or `localhost`.
+**Note** keeps one private note per day. Any past day can be written or completed, never a future one. The journal is
+independent of the year: it needs no goals, and the end of the year does not close it.
+
+Notes are encrypted on the device before they are stored. Nobody can recover them without one of these:
+
+- the journal password, at least 12 characters, needed once on each new device;
+- the recovery key, shown at creation and in the journal settings, to keep on paper. It is used to choose a new password;
+- a device activated in the settings, which opens the journal with a fingerprint, a face or its code. This needs a
+  browser with the WebAuthn PRF extension. Anyone who knows the code of the device can also open the journal.
+
+The device key is a passkey named *Journal Path*. Its password manager may synchronize it: on Android
+and in Chrome, Google Password Manager copies it, end-to-end encrypted, to other devices of the same Google account. Path still asks for the journal
+password once on each device, then creates a separate passkey for it. Someone who takes over both the Google account
+and the screen lock code of one of its devices could open the journal without its password; do not activate a
+device to rule this out.
+
+The journal closes after 5 minutes without activity, when the page is hidden and when another Path screen opens. Closing
+does not lose text. It cannot protect against malicious software or a browser extension that reads the page while it is
+open.
+
+With Google Drive connected, only encrypted files are sent: `note-cles.json`, which holds the locked journal key, and one
+`note-<year>.json` per year. Google and Identity can see their size and when they change, not their content. They
+synchronize while the journal is closed; if both devices changed the same year, Path waits until it is opened to merge
+them. When the same day was changed on both, both texts are kept. When the password was changed on both, the one
+already in Drive is kept. If two journals were created separately, **Note** asks for the password of the one in Drive,
+then merges them. That password and its recovery key are then the only valid ones.
+
+The journal settings export an encrypted backup, which **Importer un export** in the account menu reads back, or a plain
+text file that anyone can read. An import only adds the days that are missing. A backup opens with the password it had
+when it was made. Changing the password does not lock out someone who already copied the files and knows the old one.
+
+The password calculation uses WebAssembly, so the site must send the current Content Security Policy: deploy with
+`--nginx` when updating from a version without the journal.
 
 ## Install and update
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { JournalError } from '../domain/journal-error';
 import { YearError } from '../domain/year';
 
 /** Nomme aussi le dossier dans Drive : le changer ferait perdre les années déjà envoyées. */
@@ -32,7 +33,7 @@ const misconfigured =
   'La synchronisation de Path n’est pas disponible pour l’instant. Tout reste sur cet appareil.';
 const messages: Record<string, string> = {
   NETWORK_ERROR: 'La connexion à Nicolabz Identity a échoué. Vérifie le réseau, puis réessaie.',
-  PAYLOAD_TOO_LARGE: 'Ton année dépasse 1 Mio, la limite d’envoi.',
+  PAYLOAD_TOO_LARGE: 'Ton année ou ton journal dépasse 1 Mio, la limite d’envoi.',
   UNKNOWN_APP: misconfigured,
   ORIGIN_FORBIDDEN: misconfigured,
   MULTIPLE_SYNC_DISABLED: misconfigured,
@@ -50,6 +51,7 @@ export function describeIdentityError(error: unknown) {
   if (error instanceof YearError && error.code === 'invalid') {
     return 'L’année de Drive est illisible ou vient d’une version plus récente de Path. Rien n’a été changé.';
   }
+  if (error instanceof JournalError) return `Journal : ${error.message}`;
   return 'La synchronisation a échoué sur cet appareil. Rien n’a été effacé.';
 }
 

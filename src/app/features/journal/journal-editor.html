@@ -1,0 +1,126 @@
+@if (journalSync.other()) {
+  <form class="nz-panel journal-step" (submit)="unite($event, password.value)">
+    <h2>Ton Drive a déjà un journal</h2>
+    <p>
+      Il a été créé sur un autre appareil. Entre son mot de passe pour réunir les deux : il ouvrira
+      ensuite ton journal partout.
+    </p>
+    <div class="nz-form-panel field">
+      <label for="other-password">Mot de passe du journal de Drive</label>
+      <input #password id="other-password" type="password" autocomplete="current-password" required />
+    </div>
+    <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+    <button class="nz-button nz-button-primary" [disabled]="uniting()">
+      {{ uniting() ? 'Réunion…' : 'Réunir les deux' }}
+    </button>
+  </form>
+}
+<div class="journal-head">
+  <div>
+    <h1>{{ title() }}</h1>
+    <p class="hint">{{ date() === today ? 'Aujourd’hui' : 'Un jour passé, que tu peux compléter' }}</p>
+  </div>
+  <div>
+    <button
+      class="nz-button nz-button-secondary nz-icon-button"
+      type="button"
+      aria-label="Réglages du journal"
+      (click)="dialog.set('settings')"
+    >
+      <svg capIcon="settings"></svg>
+    </button>
+    <button
+      class="nz-button nz-button-secondary nz-icon-button"
+      type="button"
+      aria-label="Fermer le journal"
+      (click)="closed.emit()"
+    >
+      <svg capIcon="lock"></svg>
+    </button>
+  </div>
+</div>
+<div class="journal-sheet">
+  <textarea
+    #field
+    [attr.aria-label]="'Note du ' + title()"
+    [attr.maxlength]="maxLength"
+    [placeholder]="
+      date() === today
+        ? 'Qu’est-ce que tu retiens d’aujourd’hui ?'
+        : 'Qu’est-ce que tu retiens de ce jour ?'
+    "
+    [value]="text()"
+    (input)="store.write(date(), field.value)"
+  ></textarea>
+  <footer>
+    <p>
+      @if (text() && !store.unsaved()) {
+        <svg capIcon="circle-check"></svg>Enregistré et chiffré
+      } @else {
+        S’enregistre pendant que tu écris
+      }
+    </p>
+    @if (text()) {
+      <button
+        class="nz-button nz-button-ghost nz-icon-button"
+        type="button"
+        aria-label="Effacer cette note"
+        (click)="dialog.set('delete')"
+      >
+        <svg capIcon="trash-2"></svg>
+      </button>
+    }
+  </footer>
+</div>
+@if (date() !== today) {
+  <button class="nz-button nz-button-secondary" type="button" (click)="open(today)">
+    Revenir à aujourd’hui
+  </button>
+}
+<div class="journal-others">
+  <h2>Les autres jours</h2>
+  <button class="nz-button nz-button-secondary" type="button" (click)="dialog.set('calendar')">
+    <svg capIcon="calendar-days"></svg>Choisir un jour
+  </button>
+</div>
+<div class="journal-days">
+  @for (day of days(); track day.date) {
+    <button type="button" (click)="open(day.date)">
+      <strong>{{ day.title }}</strong>
+      <span>{{ day.excerpt }}</span>
+    </button>
+  } @empty {
+    <p class="hint">Tes prochaines notes s’ajouteront ici.</p>
+  }
+</div>
+@if (others().length > days().length) {
+  <button class="nz-button nz-button-secondary" type="button" (click)="showMore()">
+    Voir des jours plus anciens
+  </button>
+}
+
+@switch (dialog()) {
+  @case ('calendar') {
+    <cap-journal-calendar
+      [notes]="store.notes()"
+      [selected]="date()"
+      [today]="today"
+      (picked)="open($event)"
+      (closed)="dialog.set(null)"
+    />
+  }
+  @case ('settings') {
+    <cap-journal-settings (closed)="dialog.set(null)" />
+  }
+  @case ('delete') {
+    <cap-dialog title="Effacer cette note ?" (closed)="dialog.set(null)">
+      <p>La note du {{ title() }} disparaîtra de tous tes appareils. C’est définitif.</p>
+      <div class="nz-dialog-actions">
+        <button class="nz-button nz-button-secondary" type="button" (click)="dialog.set(null)">
+          Garder
+        </button>
+        <button class="nz-button nz-button-danger" type="button" (click)="delete()">Effacer</button>
+      </div>
+    </cap-dialog>
+  }
+}

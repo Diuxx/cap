@@ -25,6 +25,13 @@
   screen; `features/feed/post-photo.ts` unloads them beyond that and keeps their height. After a synchronization,
   `YearStorage.trimPhotos` keeps the last 30 seen and only deletes local copies that Drive has just listed. Read a photo
   through `YearSync.findPhoto`, since the device may not hold it.
+- `/note` is the encrypted journal; it does not depend on the year. `domain/journal.ts` holds the notes and their
+  merge, `domain/journal-keys.ts` the stored formats. `core/journal/journal-crypto.ts` creates one random journal key, which
+  encrypts one block per year with AES-256-GCM. That key is itself encrypted by the password (Argon2id, in a worker), the
+  recovery key and each activated device (`device-key.ts`, WebAuthn PRF).
+- `JournalStore` holds the key and the decrypted notes in memory only; `JournalLock` lives with the page and closes the
+  journal. IndexedDB records start with `note-`; each IV identifies a version of its block, so tabs and
+  `JournalSync` compare IVs without decrypting. `note-base-*` records are the last versions shared with Drive.
 - `core/sync-status.ts` turns the state into short labels, taken from the design system, and one useful action. The header
   indicator, `layout/account-menu.ts` and `layout/sync-banner.ts` all read it.
 - `layout/background-canvas.ts` draws the season or event behind the pages. `core/background/` holds its setting and

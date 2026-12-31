@@ -85,7 +85,7 @@ export class FakeIdentity {
         this.files.delete(name);
         return reply(200, { ok: true });
       }
-      if (!isYear && request.method() === 'GET') this.photoReads.push(name);
+      if (name.startsWith('photo-') && request.method() === 'GET') this.photoReads.push(name);
       return reply(200, { appId: 'path', name, updatedAt: null, ...file });
     });
     return device;

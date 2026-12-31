@@ -1,0 +1,84 @@
+@switch (view()) {
+  @case ('password') {
+    <cap-dialog title="Changer le mot de passe" (closed)="closed.emit()">
+      <form
+        class="journal-step"
+        (submit)="changePassword($event, current.value, next.value, confirmation.value)"
+      >
+        <div class="nz-form-panel field">
+          <label for="current">Mot de passe actuel</label>
+          <input #current id="current" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="nz-form-panel field">
+          <label for="next">Nouveau mot de passe</label>
+          <input #next id="next" type="password" autocomplete="new-password" required />
+        </div>
+        <p class="hint">{{ passwordLength }} caractères minimum.</p>
+        <div class="nz-form-panel field">
+          <label for="confirmation">Confirme-le</label>
+          <input #confirmation id="confirmation" type="password" autocomplete="new-password" required />
+        </div>
+        <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+        <button class="nz-button nz-button-primary nz-control-lg" [disabled]="busy()">
+          {{ busy() ? 'Vérification…' : 'Changer' }}
+        </button>
+      </form>
+    </cap-dialog>
+  }
+  @case ('recovery') {
+    <cap-dialog title="Clé de secours" (closed)="closed.emit()">
+      @if (recoveryKey.hasValue()) {
+        <cap-recovery-key [value]="recoveryKey.value()" />
+      }
+    </cap-dialog>
+  }
+  @default {
+    <cap-dialog title="Réglages du journal" (closed)="closed.emit()">
+      <div class="journal-settings">
+        <div>
+          <p>
+            Ouvrir avec cet appareil<small>{{ deviceText() }}</small>
+          </p>
+          @if (store.opensWithDevice() || available.value()) {
+            <button
+              class="nz-button nz-button-secondary"
+              type="button"
+              [disabled]="busy()"
+              (click)="toggleDevice()"
+            >
+              {{ store.opensWithDevice() ? 'Désactiver' : 'Activer' }}
+            </button>
+          }
+        </div>
+        <div>
+          <p>Mot de passe<small>Pour un nouvel appareil, ou en secours</small></p>
+          <button class="nz-button nz-button-secondary" type="button" (click)="view.set('password')">
+            Changer
+          </button>
+        </div>
+        <div>
+          <p>Clé de secours<small>À garder sur papier</small></p>
+          <button class="nz-button nz-button-secondary" type="button" (click)="view.set('recovery')">
+            Afficher
+          </button>
+        </div>
+        <div>
+          <p>Exporter<small>Une sauvegarde chiffrée, ou un texte que tout le monde peut lire</small></p>
+          <span class="pair">
+            <button
+              class="nz-button nz-button-secondary"
+              type="button"
+              (click)="backup.downloadEncrypted()"
+            >
+              Chiffré
+            </button>
+            <button class="nz-button nz-button-secondary" type="button" (click)="backup.downloadText()">
+              Texte
+            </button>
+          </span>
+        </div>
+      </div>
+      <div class="nz-alert nz-alert-error" role="alert">{{ error() }}</div>
+    </cap-dialog>
+  }
+}

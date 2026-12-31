@@ -47,3 +47,10 @@ export function formatRecentDate(localDate: string, today: string) {
   if (days < 7) return `il y a ${days} jours`;
   return `le ${formatLocalDate(localDate, { withYear: localDate.slice(0, 4) !== today.slice(0, 4) })}`;
 }
+
+/** « jeudi 31 décembre », avec l'année sur demande. */
+export function formatDay(localDate: string, { withYear = false } = {}) {
+  const [year, month, day] = localDate.split('-').map(Number);
+  const weekday = new Date(year, month - 1, day).toLocaleDateString('fr-FR', { weekday: 'long' });
+  return `${weekday} ${formatLocalDate(localDate, { withYear })}`;
+}

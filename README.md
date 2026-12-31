@@ -12,7 +12,8 @@ Sharing and phone widgets are not built yet.
 - Post what moved, with a photo if you like, in a private feed. Each post climbs a few meters; nothing goes down
   after a pause.
 - Mark a goal as done or let it rest, reread old notes and look back at the whole year.
-- Synchronize the year across devices through your own Google Drive, if you choose to connect it.
+- Write one private note per day in an encrypted journal, opened with a password, a fingerprint or a face.
+- Synchronize the year and the journal across devices through your own Google Drive, if you choose to connect it.
 - Export the year with its photos, and import it on another device.
 - Install it as an app and use it offline.
 - See an animated background that follows the seasons and holidays, or turn it off.

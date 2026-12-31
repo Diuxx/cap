@@ -1,5 +1,6 @@
 import { afterNextRender, Component, computed, ElementRef, inject, output } from '@angular/core';
 import { Router } from '@angular/router';
+import { JournalBackup } from '../core/journal/journal-backup';
 import { SyncStatus } from '../core/sync-status';
 import { YearBackup } from '../core/year-backup';
 import { YearStore } from '../core/year-store';
@@ -83,6 +84,7 @@ export class AccountMenu {
   protected readonly sync = inject(YearSync);
   protected readonly status = inject(SyncStatus);
   protected readonly backup = inject(YearBackup);
+  private readonly journalBackup = inject(JournalBackup);
   private readonly router = inject(Router);
   protected readonly exportTypes = exportTypes;
   /** Un import remplacerait un brouillon commencé : il n'est proposé que s'il n'y a rien à perdre. */
@@ -107,6 +109,7 @@ export class AccountMenu {
   }
 
   protected async restore(file: File) {
+    if (await this.journalBackup.restore(file)) return;
     const preparing = !this.year().frozenOn;
     if ((await this.backup.restore(file)) && preparing) await this.router.navigateByUrl('/fil');
   }

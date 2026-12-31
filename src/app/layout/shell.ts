@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { menu } from '../app.menu';
+import { draftMenu, menu } from '../app.menu';
+import { JournalStore } from '../core/journal/journal-store';
 import { SyncStatus } from '../core/sync-status';
 import { YearStore } from '../core/year-store';
 import { Icon } from '../shared/icon';
@@ -35,9 +36,9 @@ import { YearConflictBanner } from './year-conflict';
           <img class="nz-brand-mark" src="/brand/path.svg" width="48" height="34" alt="" />
           Path
         </a>
-        @if (year().frozenOn) {
+        @if (menu(); as items) {
           <nav class="nz-top-nav nz-top-nav-icons" aria-label="Navigation principale">
-            @for (item of menu; track item.path) {
+            @for (item of items; track item.path) {
               <a
                 class="nz-nav-link"
                 [routerLink]="item.path"
@@ -75,8 +76,12 @@ import { YearConflictBanner } from './year-conflict';
   `,
 })
 export class Shell {
-  protected readonly year = inject(YearStore).year;
+  private readonly year = inject(YearStore).year;
   protected readonly status = inject(SyncStatus);
-  protected readonly menu = menu;
+  private readonly journal = inject(JournalStore);
+  protected readonly menu = computed(() => {
+    if (this.year().frozenOn) return menu;
+    return this.journal.exists() ? draftMenu : null;
+  });
   protected readonly choosingBackground = signal(false);
 }

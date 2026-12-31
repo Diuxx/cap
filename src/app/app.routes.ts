@@ -5,6 +5,7 @@ import {
   requireFrozen,
   requirePost,
   requireReady,
+  waitForJournal,
 } from './core/year.guards';
 
 export const routes: Routes = [
@@ -63,6 +64,13 @@ export const routes: Routes = [
         title: 'Ton année · Path',
         canActivate: [requireFrozen],
         loadComponent: () => import('./features/year/year-page.component').then((m) => m.YearPage),
+      },
+      {
+        path: 'note',
+        title: 'Note · Path',
+        canActivate: [waitForJournal],
+        loadComponent: () =>
+          import('./features/journal/journal-page.component').then((m) => m.JournalPage),
       },
       {
         path: 'objectifs',

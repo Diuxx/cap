@@ -1019,3 +1019,334 @@ cap-energy-curves {
 .page-banner {
   margin-bottom: 16px;
 }
+
+.journal-cover {
+  display: grid;
+  overflow: hidden;
+  margin-block: 16px 32px;
+  border-radius: var(--radius-xl);
+  background: var(--color-scene-background);
+  color: var(--color-scene-text);
+
+  > svg {
+    display: block;
+    width: 100%;
+    shape-rendering: crispEdges;
+  }
+
+  > div {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    padding: 20px 24px 28px;
+    text-align: center;
+  }
+
+  :is(h1, p) {
+    margin: 0;
+    max-width: 34ch;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+  }
+
+  p {
+    color: var(--color-scene-text-secondary);
+    font-size: 16px;
+  }
+
+  .nz-button {
+    white-space: normal;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-scene-text);
+      outline-offset: 3px;
+    }
+  }
+
+  .nz-button-primary {
+    min-width: min(100%, 260px);
+    margin-top: 8px;
+    background: var(--color-scene-sun);
+    color: var(--color-scene-background);
+  }
+
+  .nz-button-ghost {
+    color: inherit;
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-scene-text) 14%, transparent);
+    }
+  }
+}
+
+.journal-step {
+  display: grid;
+  gap: 14px;
+
+  > * {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 19px;
+  }
+}
+
+.recovery-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px 4px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-soft);
+  font:
+    600 19px/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  text-align: center;
+}
+
+.journal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+  }
+
+  p {
+    margin: 4px 0 0;
+  }
+
+  > :last-child {
+    display: flex;
+    flex: none;
+    gap: 6px;
+  }
+}
+
+// Le navigateur donne les dates en minuscules.
+:is(.journal-head h1, .journal-days strong, .calendar-head strong)::first-letter {
+  text-transform: uppercase;
+}
+
+.journal-sheet {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+
+  &:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 260px;
+    padding: 20px 20px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    line-height: 1.6;
+    resize: none;
+    // Grandit avec le texte, là où le navigateur le permet.
+    field-sizing: content;
+
+    // Le contour est celui de la feuille entière.
+    &:focus {
+      outline: none;
+    }
+
+    &::placeholder {
+      color: var(--color-text-secondary);
+      opacity: 1;
+    }
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 8px 8px 20px;
+  }
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+  }
+}
+
+.journal-others {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+}
+
+.journal-days {
+  display: grid;
+  gap: 10px;
+
+  button {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+
+    &:hover {
+      background: var(--color-soft);
+    }
+  }
+
+  strong {
+    font-size: 15px;
+  }
+
+  span {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+:is(.journal-days, .calendar) button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  // Une lettre initiale en majuscule demande un bloc.
+  strong {
+    display: block;
+  }
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+
+  small {
+    padding: 4px 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+
+  button {
+    position: relative;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+
+    &:hover:enabled {
+      background: var(--color-soft);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+  }
+
+  .written {
+    background: var(--color-bubble);
+    font-weight: 700;
+
+    &::after {
+      position: absolute;
+      bottom: 5px;
+      left: calc(50% - 3px);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent);
+      content: '';
+    }
+  }
+
+  [aria-current] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
+.journal-settings {
+  display: grid;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 0;
+
+    + div {
+      border-top: 1px solid var(--color-border);
+    }
+  }
+
+  p {
+    flex: 1 1 180px;
+    margin: 0;
+  }
+
+  .pair {
+    display: flex;
+    gap: 6px;
+  }
+
+  small {
+    display: block;
+    margin: 2px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+  }
+}

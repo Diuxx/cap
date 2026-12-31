@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { photoIdsOf } from '../domain/merge';
 import { emptyYear, parseYear, Year } from '../domain/year';
+import { transact } from './database';
 
-const storeName = 'files';
 const keyOf = (year: number) => `annee-${year}`;
 const photoPrefix = 'photo-';
 const photoKeyOf = (id: string) => photoPrefix + id;
@@ -30,12 +30,12 @@ export interface PhotoChanges {
 @Injectable({ providedIn: 'root' })
 export class YearStorage {
   async read(year: number): Promise<Year | null> {
-    const stored = await this.transact('readonly', (store) => store.get(keyOf(year)));
+    const stored = await transact('readonly', (store) => store.get(keyOf(year)));
     return stored === undefined ? null : parseYear(stored);
   }
 
   async readPhoto(id: string) {
-    return (await this.transact('readonly', (store) => store.get(photoKeyOf(id)))) as string | undefined;
+    return (await transact('readonly', (store) => store.get(photoKeyOf(id)))) as string | undefined;
   }
 
   /**
@@ -45,7 +45,7 @@ export class YearStorage {
   async update(year: number, change: (stored: Year) => Year, photos: PhotoChanges = {}): Promise<Year> {
     let result: Year | undefined;
     let refusal: unknown;
-    await this.transact('readwrite', (store) => {
+    await transact('readwrite', (store) => {
       const reading = store.get(keyOf(year));
       reading.onsuccess = () => {
         try {
@@ -68,7 +68,7 @@ export class YearStorage {
 
   /** Garde une photo venue de Drive, sauf si son post a été supprimé entre-temps. */
   async savePhoto(year: number, id: string, data: string) {
-    await this.transact('readwrite', (store) => {
+    await transact('readwrite', (store) => {
       const reading = store.get(keyOf(year));
       reading.onsuccess = () => {
         if (reading.result && photoIdsOf(reading.result).includes(id)) store.put(data, photoKeyOf(id));
@@ -79,7 +79,7 @@ export class YearStorage {
 
   /** Note qu'une photo vient d'être affichée : les plus récentes sont les dernières effacées. */
   async markSeen(id: string) {
-    await this.transact('readwrite', (store) => {
+    await transact('readwrite', (store) => {
       const reading = store.get(seenKey);
       reading.onsuccess = () => {
         const others = ((reading.result ?? []) as string[]).filter((other) => other !== id);
@@ -94,7 +94,7 @@ export class YearStorage {
    * reste, quel que soit le nombre. Rien n'est effacé ailleurs que sur cet appareil.
    */
   async trimPhotos(isSafe: (id: string) => boolean) {
-    await this.transact('readwrite', (store) => {
+    await transact('readwrite', (store) => {
       const seen = store.get(seenKey);
       const reading = store.getAllKeys();
       reading.onsuccess = () => {
@@ -111,21 +111,21 @@ export class YearStorage {
   }
 
   async readSync() {
-    return (await this.transact('readonly', (store) => store.get(syncKey))) as SyncRecord | undefined;
+    return (await transact('readonly', (store) => store.get(syncKey))) as SyncRecord | undefined;
   }
 
   async writeSync(record: SyncRecord) {
-    await this.transact('readwrite', (store) => store.put(record, syncKey));
+    await transact('readwrite', (store) => store.put(record, syncKey));
   }
 
   /** Dernière version commune à l'appareil et à Drive. */
   async readBase(year: number) {
-    const base = await this.transact('readonly', (store) => store.get(baseKeyOf(year)));
+    const base = await transact('readonly', (store) => store.get(baseKeyOf(year)));
     return (base as Year | undefined) ?? null;
   }
 
   async writeBase(base: Year) {
-    await this.transact('readwrite', (store) => store.put(base, baseKeyOf(base.year)));
+    await transact('readwrite', (store) => store.put(base, baseKeyOf(base.year)));
   }
 
   /**
@@ -139,7 +139,7 @@ export class YearStorage {
     const { year } = remote;
     let result: Year | undefined;
     let refusal: unknown;
-    await this.transact('readwrite', (store) => {
+    await transact('readwrite', (store) => {
       const base = store.get(baseKeyOf(year));
       const reading = store.get(keyOf(year));
       reading.onsuccess = () => {
@@ -159,31 +159,4 @@ export class YearStorage {
     if (!result) throw refusal;
     return result;
   }
-
-  private async transact(
-    mode: IDBTransactionMode,
-    action: (store: IDBObjectStore) => IDBRequest,
-  ): Promise<unknown> {
-    const database = await openDatabase();
-    try {
-      return await new Promise((resolve, reject) => {
-        const transaction = database.transaction(storeName, mode);
-        const request = action(transaction.objectStore(storeName));
-        transaction.oncomplete = () => resolve(request.result);
-        transaction.onabort = () => reject(transaction.error);
-      });
-    } finally {
-      database.close();
-    }
-  }
-}
-
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    // Premier nom de l'application, gardé : en changer ferait perdre les années déjà enregistrées.
-    const request = indexedDB.open('cap', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(storeName);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 }

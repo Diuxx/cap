@@ -58,7 +58,7 @@ export function photoIdsOf(year: Year): string[] {
   return year.posts.flatMap(({ photoId }) => photoId ?? []);
 }
 
-function mergeItems<T>(
+export function mergeItems<T>(
   base: readonly T[] = [],
   local: readonly T[],
   remote: readonly T[],
